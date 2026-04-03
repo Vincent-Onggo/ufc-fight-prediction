@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Data files
+data/ufc.db
+data/ufc.db-wal
+data/ufc.db-shm
+*.csv
+
+# Trained models
+models/saved/*.pkl
+models/saved/*.joblib
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Pytest
+.pytest_cache/
+
+# Claude
+.claude/

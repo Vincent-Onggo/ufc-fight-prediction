@@ -1,0 +1,29 @@
+{
+    "event_name": "Grasso vs Barber",
+    "fights": [
+        {
+            "fighter1": "Alexa Grasso",
+            "fighter2": "Maycee Barber",
+            "scheduled_rounds": 5,
+            "book_line": "O/U 2.5",
+            "book_over_odds": -110,
+            "book_under_odds": -110
+        },
+        {
+            "fighter1": "Alexa Grasso",
+            "fighter2": "Maycee Barber",
+            "scheduled_rounds": 5,
+            "book_line": "O/U 3.5",
+            "book_over_odds": -110,
+            "book_under_odds": -110
+        },
+        {
+            "fighter1": "Alexa Grasso",
+            "fighter2": "Maycee Barber",
+            "scheduled_rounds": 5,
+            "book_line": "O/U 4.5",
+            "book_over_odds": -110,
+            "book_under_odds": -110
+        }
+    ]
+}
