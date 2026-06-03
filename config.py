@@ -52,13 +52,25 @@ MONEYLINE_EXCLUDED_WEIGHT_GROUPS = ("heavy", "womens")
 # division groups: light/mid/heavy by men's classes).
 # Set to () to disable.
 
-MONEYLINE_KELLY_FRACTION = 1 / 6
-# Moneyline's WF backtest validated 1/6 Kelly across all seed-robustness
-# runs. The shared `KELLY_FRACTION` constant below is 1/12 (the
-# totals-model setting while its ECE was > 0.08 — see comment there).
-# Using a single Kelly constant for both heads would silently halve
-# moneyline stakes; this constant exists so the score card and
-# moneyline.backtest pull the right fraction by default.
+MONEYLINE_KELLY_FRACTION = 1 / 4
+# 2026-06-03: RAISED 1/6 -> 1/4. The original 1/6 was throttled on the
+# belief that ECE > 0.08 made the probabilities too noisy for a larger
+# fraction. The calibration investigation (data/calibration_plan.md,
+# scripts/calibration_diagnostics.py + calibration_phase2_ab.py) showed
+# that belief rested on a small-window-inflated ECE: pooled across all 16
+# WF quarters (n=1463), global ECE is 0.029 (betting-grade), and on the
+# bet set the model is marginally UNDER-confident (mean predicted 0.708 vs
+# 0.725 realized, bias -0.018). The "high bet-set ECE 0.133" is within-bin
+# scatter at n=80, not bias. So there is no calibration barrier to a bigger
+# fraction. A 5-seed growth re-score at the 0.08 gate
+# (scripts/growth_rescore.py on data/loose_pool_s*.json) confirms 1/4 lifts
+# terminal log-growth 0.602 -> 0.659 (~+$1,100 / 5yr on a $10k base) with
+# max drawdown 10.7% -> 13.2% (still < 15%). 1/3 adds little growth (0.674)
+# for more drawdown and isn't supported by the thin evidence base. Held at
+# 1/4 — n (80 bets / 5yr) is the binding constraint; revisit once forward
+# real-bet logging accumulates. The shared `KELLY_FRACTION` below is 1/12
+# (totals-model setting); this separate constant keeps the moneyline score
+# card and backtest from silently inheriting it.
 
 MONEYLINE_USE_RECENCY_WEIGHTS = False
 # A/B 2026-05-06 (data/moneyline_ab_recency_guard.json): null result.
