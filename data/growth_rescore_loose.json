@@ -1,0 +1,352 @@
+{
+  "files": [
+    "data/loose_pool_s42.json",
+    "data/loose_pool_s17.json",
+    "data/loose_pool_s101.json",
+    "data/loose_pool_s314.json"
+  ],
+  "cap": 0.8,
+  "min_edge_in_data": 0.05002403126594179,
+  "grid": [
+    {
+      "edge_gate": 0.06,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.38491477624894105,
+      "mean_growth_per_bet": 0.003473580397509435,
+      "mean_roi_pct": 19.58965458818241,
+      "mean_max_dd_pct": 6.009272959188976,
+      "mean_n_bets": 110.75,
+      "mean_final_bankroll": 14702.40586451262
+    },
+    {
+      "edge_gate": 0.06,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.6238446342326405,
+      "mean_growth_per_bet": 0.005629926933451571,
+      "mean_roi_pct": 16.358604121645335,
+      "mean_max_dd_pct": 11.749710796949875,
+      "mean_n_bets": 110.75,
+      "mean_final_bankroll": 18682.454325385297
+    },
+    {
+      "edge_gate": 0.06,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.6849418298567718,
+      "mean_growth_per_bet": 0.006181635026068777,
+      "mean_roi_pct": 13.804943686859854,
+      "mean_max_dd_pct": 16.180807834814175,
+      "mean_n_bets": 110.75,
+      "mean_final_bankroll": 19855.423653150963
+    },
+    {
+      "edge_gate": 0.06,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.7084501182468974,
+      "mean_growth_per_bet": 0.006391359550616503,
+      "mean_roi_pct": 12.84106895731039,
+      "mean_max_dd_pct": 17.832467430640108,
+      "mean_n_bets": 110.75,
+      "mean_final_bankroll": 20364.67077091866
+    },
+    {
+      "edge_gate": 0.07,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.3773466845493139,
+      "mean_growth_per_bet": 0.003870905082953297,
+      "mean_roi_pct": 20.467538705835796,
+      "mean_max_dd_pct": 5.284433608736348,
+      "mean_n_bets": 97.5,
+      "mean_final_bankroll": 14591.97689814688
+    },
+    {
+      "edge_gate": 0.07,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.609240163438909,
+      "mean_growth_per_bet": 0.006252111104921644,
+      "mean_roi_pct": 17.034801712163613,
+      "mean_max_dd_pct": 10.278295736408538,
+      "mean_n_bets": 97.5,
+      "mean_final_bankroll": 18415.067549336643
+    },
+    {
+      "edge_gate": 0.07,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.6638538360553969,
+      "mean_growth_per_bet": 0.006812024286133573,
+      "mean_roi_pct": 14.387421484759443,
+      "mean_max_dd_pct": 13.904163751969925,
+      "mean_n_bets": 97.5,
+      "mean_final_bankroll": 19449.766595689383
+    },
+    {
+      "edge_gate": 0.07,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.6814271761925095,
+      "mean_growth_per_bet": 0.006991982437684934,
+      "mean_roi_pct": 13.480115866828305,
+      "mean_max_dd_pct": 15.7683424972276,
+      "mean_n_bets": 97.5,
+      "mean_final_bankroll": 19832.526946725517
+    },
+    {
+      "edge_gate": 0.08,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.3666381670272115,
+      "mean_growth_per_bet": 0.004558093830349469,
+      "mean_roi_pct": 22.184523986717192,
+      "mean_max_dd_pct": 5.703258528613732,
+      "mean_n_bets": 80.5,
+      "mean_final_bankroll": 14429.142068557892
+    },
+    {
+      "edge_gate": 0.08,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.5890190697806373,
+      "mean_growth_per_bet": 0.007317839997929886,
+      "mean_roi_pct": 18.393795545921677,
+      "mean_max_dd_pct": 11.036044297311335,
+      "mean_n_bets": 80.5,
+      "mean_final_bankroll": 18028.96059779258
+    },
+    {
+      "edge_gate": 0.08,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.6353505000531656,
+      "mean_growth_per_bet": 0.007878910714735201,
+      "mean_roi_pct": 15.63314702383119,
+      "mean_max_dd_pct": 13.436944749648998,
+      "mean_n_bets": 80.5,
+      "mean_final_bankroll": 18918.655119101113
+    },
+    {
+      "edge_gate": 0.08,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.6435097839190105,
+      "mean_growth_per_bet": 0.007979027679381155,
+      "mean_roi_pct": 14.871600286887087,
+      "mean_max_dd_pct": 14.003217453314283,
+      "mean_n_bets": 80.5,
+      "mean_final_bankroll": 19080.70429547961
+    },
+    {
+      "edge_gate": 0.09,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.3378706502228818,
+      "mean_growth_per_bet": 0.005372329302560837,
+      "mean_roi_pct": 23.970992218329172,
+      "mean_max_dd_pct": 5.643898905213733,
+      "mean_n_bets": 63.0,
+      "mean_final_bankroll": 14022.003804054224
+    },
+    {
+      "edge_gate": 0.09,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.5330920191517999,
+      "mean_growth_per_bet": 0.008471811478387218,
+      "mean_roi_pct": 19.80373689043032,
+      "mean_max_dd_pct": 10.879356632327948,
+      "mean_n_bets": 63.0,
+      "mean_final_bankroll": 17046.416407320372
+    },
+    {
+      "edge_gate": 0.09,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.5538910078326637,
+      "mean_growth_per_bet": 0.008789983938907928,
+      "mean_roi_pct": 16.91421757126184,
+      "mean_max_dd_pct": 13.151529386733483,
+      "mean_n_bets": 63.0,
+      "mean_final_bankroll": 17421.25494851307
+    },
+    {
+      "edge_gate": 0.09,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.5489054107798258,
+      "mean_growth_per_bet": 0.008710587404605293,
+      "mean_roi_pct": 16.430729960277965,
+      "mean_max_dd_pct": 13.708927049582387,
+      "mean_n_bets": 63.0,
+      "mean_final_bankroll": 17337.033414478843
+    },
+    {
+      "edge_gate": 0.1,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.3326982102075355,
+      "mean_growth_per_bet": 0.00676158528951288,
+      "mean_roi_pct": 28.5114177158105,
+      "mean_max_dd_pct": 5.337077774408705,
+      "mean_n_bets": 49.0,
+      "mean_final_bankroll": 13968.722830925493
+    },
+    {
+      "edge_gate": 0.1,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.5577447705376364,
+      "mean_growth_per_bet": 0.01134940428863003,
+      "mean_roi_pct": 25.191517218485906,
+      "mean_max_dd_pct": 10.256921140418646,
+      "mean_n_bets": 49.0,
+      "mean_final_bankroll": 17509.680224970445
+    },
+    {
+      "edge_gate": 0.1,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.6027184182173684,
+      "mean_growth_per_bet": 0.012250789168992488,
+      "mean_roi_pct": 23.30823090805332,
+      "mean_max_dd_pct": 12.389829025268556,
+      "mean_n_bets": 49.0,
+      "mean_final_bankroll": 18366.154643969243
+    },
+    {
+      "edge_gate": 0.1,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.6032836896488569,
+      "mean_growth_per_bet": 0.012260093329411192,
+      "mean_roi_pct": 23.226619489078022,
+      "mean_max_dd_pct": 12.441635742187504,
+      "mean_n_bets": 49.0,
+      "mean_final_bankroll": 18381.24644929896
+    },
+    {
+      "edge_gate": 0.11,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.32497380278984345,
+      "mean_growth_per_bet": 0.008828996255263222,
+      "mean_roi_pct": 34.89931287273743,
+      "mean_max_dd_pct": 4.958134717551012,
+      "mean_n_bets": 37.0,
+      "mean_final_bankroll": 13849.132404431275
+    },
+    {
+      "edge_gate": 0.11,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.5444638022194829,
+      "mean_growth_per_bet": 0.014823610144492454,
+      "mean_roi_pct": 31.51061867325108,
+      "mean_max_dd_pct": 9.16778937771608,
+      "mean_n_bets": 37.0,
+      "mean_final_bankroll": 17252.10005901838
+    },
+    {
+      "edge_gate": 0.11,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.5892946296623336,
+      "mean_growth_per_bet": 0.016050804422390676,
+      "mean_roi_pct": 30.89606217561501,
+      "mean_max_dd_pct": 9.641267197327046,
+      "mean_n_bets": 37.0,
+      "mean_final_bankroll": 18042.811062357905
+    },
+    {
+      "edge_gate": 0.11,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.5892946296623336,
+      "mean_growth_per_bet": 0.016050804422390676,
+      "mean_roi_pct": 30.89606217561501,
+      "mean_max_dd_pct": 9.641267197327046,
+      "mean_n_bets": 37.0,
+      "mean_final_bankroll": 18042.811062357905
+    },
+    {
+      "edge_gate": 0.12,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.23658051641952935,
+      "mean_growth_per_bet": 0.008690735441803325,
+      "mean_roi_pct": 33.07476733870859,
+      "mean_max_dd_pct": 4.72267123385935,
+      "mean_n_bets": 27.5,
+      "mean_final_bankroll": 12677.380872045494
+    },
+    {
+      "edge_gate": 0.12,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.4057070409497953,
+      "mean_growth_per_bet": 0.014896350556772187,
+      "mean_roi_pct": 30.836129807274702,
+      "mean_max_dd_pct": 9.3970695777607,
+      "mean_n_bets": 27.5,
+      "mean_final_bankroll": 15032.280745474021
+    },
+    {
+      "edge_gate": 0.12,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.43249398779514536,
+      "mean_growth_per_bet": 0.01586252025792142,
+      "mean_roi_pct": 30.919838152974535,
+      "mean_max_dd_pct": 10.099817734500393,
+      "mean_n_bets": 27.5,
+      "mean_final_bankroll": 15442.10892491696
+    },
+    {
+      "edge_gate": 0.12,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.43249398779514536,
+      "mean_growth_per_bet": 0.01586252025792142,
+      "mean_roi_pct": 30.919838152974535,
+      "mean_max_dd_pct": 10.099817734500393,
+      "mean_n_bets": 27.5,
+      "mean_final_bankroll": 15442.10892491696
+    },
+    {
+      "edge_gate": 0.14,
+      "kelly_frac": 0.0833,
+      "mean_log_growth": 0.1454198588905175,
+      "mean_growth_per_bet": 0.011976467385121745,
+      "mean_roi_pct": 39.61954295768584,
+      "mean_max_dd_pct": 3.054904984799815,
+      "mean_n_bets": 12.5,
+      "mean_final_bankroll": 11567.067316834451
+    },
+    {
+      "edge_gate": 0.14,
+      "kelly_frac": 0.1667,
+      "mean_log_growth": 0.2276600697706383,
+      "mean_growth_per_bet": 0.01871892172111599,
+      "mean_roi_pct": 37.275191305942286,
+      "mean_max_dd_pct": 5.0000000000000036,
+      "mean_n_bets": 12.5,
+      "mean_final_bankroll": 12558.692144897655
+    },
+    {
+      "edge_gate": 0.14,
+      "kelly_frac": 0.25,
+      "mean_log_growth": 0.22827657036135912,
+      "mean_growth_per_bet": 0.018761557181114843,
+      "mean_roi_pct": 37.30261173423165,
+      "mean_max_dd_pct": 5.000000000000002,
+      "mean_n_bets": 12.5,
+      "mean_final_bankroll": 12566.419525871448
+    },
+    {
+      "edge_gate": 0.14,
+      "kelly_frac": 0.3333,
+      "mean_log_growth": 0.22827657036135912,
+      "mean_growth_per_bet": 0.018761557181114843,
+      "mean_roi_pct": 37.30261173423165,
+      "mean_max_dd_pct": 5.000000000000002,
+      "mean_n_bets": 12.5,
+      "mean_final_bankroll": 12566.419525871448
+    }
+  ],
+  "growth_optimal": {
+    "edge_gate": 0.06,
+    "kelly_frac": 0.3333,
+    "mean_log_growth": 0.7084501182468974,
+    "mean_growth_per_bet": 0.006391359550616503,
+    "mean_roi_pct": 12.84106895731039,
+    "mean_max_dd_pct": 17.832467430640108,
+    "mean_n_bets": 110.75,
+    "mean_final_bankroll": 20364.67077091866
+  },
+  "roi_optimal": {
+    "edge_gate": 0.14,
+    "kelly_frac": 0.0833,
+    "mean_log_growth": 0.1454198588905175,
+    "mean_growth_per_bet": 0.011976467385121745,
+    "mean_roi_pct": 39.61954295768584,
+    "mean_max_dd_pct": 3.054904984799815,
+    "mean_n_bets": 12.5,
+    "mean_final_bankroll": 11567.067316834451
+  }
+}
