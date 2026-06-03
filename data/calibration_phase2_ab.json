@@ -1,0 +1,189 @@
+{
+  "baseline": {
+    "monotone": false,
+    "lam": 0.0,
+    "calibrator": "current",
+    "seed": 42,
+    "global_ece": 0.02927550290869087,
+    "betset_ece": 0.1332949176916233,
+    "betset_ece_ci95": [
+      0.10443163764890034,
+      0.24252154493808098
+    ],
+    "betset_n": 80,
+    "betset_mean_pred": 0.7075223698284305,
+    "betset_hit_rate": 0.725,
+    "n_bets": 80,
+    "wins": 58,
+    "roi_pct": 19.593974811763758,
+    "pnl": 8557.968974970063,
+    "gap_rec": 0.11445508339262604,
+    "max_dd_pct": 9.413439084997243
+  },
+  "cells": [
+    {
+      "monotone": false,
+      "lam": 0.0,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.02927550290869087,
+      "betset_ece": 0.1332949176916233,
+      "betset_ece_ci95": [
+        0.10443163764890034,
+        0.24252154493808098
+      ],
+      "betset_n": 80,
+      "betset_mean_pred": 0.7075223698284305,
+      "betset_hit_rate": 0.725,
+      "n_bets": 80,
+      "wins": 58,
+      "roi_pct": 19.593974811763758,
+      "pnl": 8557.968974970063,
+      "gap_rec": 0.11445508339262604,
+      "max_dd_pct": 9.413439084997243
+    },
+    {
+      "monotone": false,
+      "lam": 0.15,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.034065889169393376,
+      "betset_ece": 0.1358262861929192,
+      "betset_ece_ci95": [
+        0.12161878514945815,
+        0.2891903883560875
+      ],
+      "betset_n": 58,
+      "betset_mean_pred": 0.6986372417606254,
+      "betset_hit_rate": 0.7068965517241379,
+      "n_bets": 58,
+      "wins": 41,
+      "roi_pct": 16.51304941755062,
+      "pnl": 4246.33256075253,
+      "gap_rec": 0.10830452471026532,
+      "max_dd_pct": 8.849173893791953
+    },
+    {
+      "monotone": false,
+      "lam": 0.3,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.03353247734189622,
+      "betset_ece": 0.1688857135622534,
+      "betset_ece_ci95": [
+        0.17431507231546298,
+        0.37484257297208295
+      ],
+      "betset_n": 35,
+      "betset_mean_pred": 0.6859624795398765,
+      "betset_hit_rate": 0.7428571428571429,
+      "n_bets": 35,
+      "wins": 26,
+      "roi_pct": 21.05030616052609,
+      "pnl": 2765.845388459771,
+      "gap_rec": 0.10024470155793058,
+      "max_dd_pct": 6.069471748712505
+    },
+    {
+      "monotone": false,
+      "lam": 0.5,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.03515826684943207,
+      "betset_ece": null,
+      "betset_ece_ci95": null,
+      "betset_n": 8,
+      "betset_mean_pred": null,
+      "betset_hit_rate": null,
+      "n_bets": 8,
+      "wins": 6,
+      "roi_pct": 29.9734282806444,
+      "pnl": 685.4454949495021,
+      "gap_rec": 0.09478216814053328,
+      "max_dd_pct": 3.438015764375694
+    },
+    {
+      "monotone": true,
+      "lam": 0.0,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.027340290323341263,
+      "betset_ece": 0.13457344377955152,
+      "betset_ece_ci95": [
+        0.11440551476455661,
+        0.2522831255076696
+      ],
+      "betset_n": 85,
+      "betset_mean_pred": 0.7214711370474879,
+      "betset_hit_rate": 0.7529411764705882,
+      "n_bets": 85,
+      "wins": 64,
+      "roi_pct": 16.514245513189987,
+      "pnl": 8498.517231385802,
+      "gap_rec": 0.1165803861262763,
+      "max_dd_pct": 12.05086700833154
+    },
+    {
+      "monotone": true,
+      "lam": 0.15,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.016630387274204426,
+      "betset_ece": 0.15731100329050338,
+      "betset_ece_ci95": [
+        0.13166877109398747,
+        0.2988680642018465
+      ],
+      "betset_n": 61,
+      "betset_mean_pred": 0.7111381385008538,
+      "betset_hit_rate": 0.7049180327868853,
+      "n_bets": 61,
+      "wins": 43,
+      "roi_pct": 9.961066966975238,
+      "pnl": 2734.249302406074,
+      "gap_rec": 0.10947038079857134,
+      "max_dd_pct": 10.208177794912434
+    },
+    {
+      "monotone": true,
+      "lam": 0.3,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.0229500511270725,
+      "betset_ece": 0.17399496074586404,
+      "betset_ece_ci95": [
+        0.16149263976402892,
+        0.3448962592073005
+      ],
+      "betset_n": 42,
+      "betset_mean_pred": 0.6932498601536917,
+      "betset_hit_rate": 0.7142857142857143,
+      "n_bets": 42,
+      "wins": 30,
+      "roi_pct": 12.595287688203014,
+      "pnl": 1917.5988269957816,
+      "gap_rec": 0.09792238805380907,
+      "max_dd_pct": 11.018127023642325
+    },
+    {
+      "monotone": true,
+      "lam": 0.5,
+      "calibrator": "current",
+      "seed": 42,
+      "global_ece": 0.03172919605600496,
+      "betset_ece": null,
+      "betset_ece_ci95": null,
+      "betset_n": 8,
+      "betset_mean_pred": null,
+      "betset_hit_rate": null,
+      "n_bets": 8,
+      "wins": 6,
+      "roi_pct": 27.298624501575837,
+      "pnl": 579.6408041277346,
+      "gap_rec": 0.08866502763617307,
+      "max_dd_pct": 2.737944219728249
+    }
+  ],
+  "calibrator": "current",
+  "seed": 42
+}
