@@ -1,0 +1,12 @@
+{
+  "event_date": "2026-06-14",
+  "fights": [
+    {"fighter1": "Justin Gaethje",   "fighter2": "Ilia Topuria",     "fighter1_odds":  550, "fighter2_odds": -800},
+    {"fighter1": "Ciryl Gane",       "fighter2": "Alex Pereira",     "fighter1_odds": -115, "fighter2_odds": -105},
+    {"fighter1": "Aiemann Zahabi",   "fighter2": "Sean O'Malley",    "fighter1_odds":  330, "fighter2_odds": -400},
+    {"fighter1": "Michael Chandler", "fighter2": "Mauricio Ruffy",   "fighter1_odds":  450, "fighter2_odds": -600},
+    {"fighter1": "Kyle Daukaus",     "fighter2": "Bo Nickal",        "fighter1_odds":  240, "fighter2_odds": -280},
+    {"fighter1": "Steve Garcia",     "fighter2": "Diego Lopes",      "fighter1_odds":  160, "fighter2_odds": -185},
+    {"fighter1": "Josh Hokit",       "fighter2": "Derrick Lewis",    "fighter1_odds": -310, "fighter2_odds":  260}
+  ]
+}

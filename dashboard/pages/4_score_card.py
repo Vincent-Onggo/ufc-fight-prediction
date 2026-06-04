@@ -7,7 +7,7 @@ from dashboard.data_layer import get_fighter_list, get_fighter_profile, load_mod
 from dashboard.components.charts import radar_chart, COLORS
 
 import config
-from predict.kelly import american_to_decimal, implied_probability, fractional_kelly, compute_edge
+from predict.kelly import american_to_decimal, no_vig_probabilities, fractional_kelly, compute_edge
 
 
 st.header("Score a Card")
@@ -105,8 +105,8 @@ if fights_to_score and st.button("Generate Predictions", type="primary"):
             fighter2_name=fight["fighter2"],
             scheduled_rounds=fight.get("scheduled_rounds", 3),
             book_line=book_line,
-            book_over_odds=fight.get("book_over_odds", -110),
-            book_under_odds=fight.get("book_under_odds", -110),
+            book_over_odds=fight.get("book_over_odds"),
+            book_under_odds=fight.get("book_under_odds"),
             model_data=models_cache[target],
             conn=conn,
         )
@@ -136,12 +136,15 @@ if fights_to_score and st.button("Generate Predictions", type="primary"):
         bet_num = 0
         for pred in predictions:
             pred_over = pred.get("pred_over_prob", 0.5)
-            book_over_odds = pred.get("book_over_odds", -110)
-            book_under_odds = pred.get("book_under_odds", -110)
-            book_over_impl = implied_probability(book_over_odds)
+            book_over_odds = pred.get("book_over_odds")
+            book_under_odds = pred.get("book_under_odds")
+            # No odds → no bet (avoid a manufactured 50/50 no-vig prior).
+            if book_over_odds is None or book_under_odds is None:
+                continue
+            p_over_nv, p_under_nv = no_vig_probabilities(book_over_odds, book_under_odds)
 
-            over_edge = compute_edge(pred_over, book_over_impl)
-            under_edge = compute_edge(1 - pred_over, 1 - book_over_impl)
+            over_edge = compute_edge(pred_over, p_over_nv)
+            under_edge = compute_edge(1 - pred_over, p_under_nv)
 
             if over_edge > config.EDGE_THRESHOLD:
                 bet_side = "OVER"

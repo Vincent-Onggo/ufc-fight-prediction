@@ -1,0 +1,17 @@
+{
+  "event_date": "2026-06-06",
+  "fights": [
+    {"fighter1": "Santiago Luna", "fighter1_odds": 120, "fighter2": "Bryce Mitchell", "fighter2_odds": -140},
+    {"fighter1": "Gabriel Bonfim", "fighter1_odds": 100, "fighter2": "Belal Muhammad", "fighter2_odds": -120},
+    {"fighter1": "Edmen Shahbazyan", "fighter1_odds": 175, "fighter2": "Brendan Allen", "fighter2_odds": -205},
+    {"fighter1": "Junior Tafa", "fighter1_odds": 310, "fighter2": "Iwo Baraniewski", "fighter2_odds": -375},
+    {"fighter1": "John Yannis", "fighter1_odds": 350, "fighter2": "Marcus McGhee", "fighter2_odds": -450},
+    {"fighter1": "Edgar Chairez", "fighter1_odds": 115, "fighter2": "Bruno Silva", "fighter2_odds": -135},
+    {"fighter1": "Joanderson Brito", "fighter1_odds": -180, "fighter2": "Jordan Leavitt", "fighter2_odds": 155},
+    {"fighter1": "Tom Nolan", "fighter1_odds": 250, "fighter2": "Fares Ziam", "fighter2_odds": -300},
+    {"fighter1": "Ariane Carnelossi", "fighter1_odds": 250, "fighter2": "Ketlen Souza", "fighter2_odds": -300},
+    {"fighter1": "Chelsea Chandler", "fighter1_odds": -127, "fighter2": "Priscila Cachoeira", "fighter2_odds": 107},
+    {"fighter1": "Yuneisy Duben", "fighter1_odds": 310, "fighter2": "Jeisla Chaves", "fighter2_odds": -375},
+    {"fighter1": "Alessandro Costa", "fighter1_odds": -600, "fighter2": "Matt Schnell", "fighter2_odds": 450}
+  ]
+}

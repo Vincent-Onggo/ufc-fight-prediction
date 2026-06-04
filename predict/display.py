@@ -12,7 +12,7 @@ from predict.kelly import (
     american_to_decimal,
     compute_edge,
     fractional_kelly,
-    implied_probability,
+    no_vig_probabilities,
 )
 
 console = Console()
@@ -50,6 +50,9 @@ def display_card_predictions(
     table.add_column("Fight", style="white", min_width=20)
     table.add_column("Odds", justify="center")
     table.add_column("Edge", justify="center")
+    # Quantile band (p10–p50–p90) is informational only — not fed into
+    # edge or wager. Shows 80% predictive interval as round-count band.
+    table.add_column("Dur p10–p50–p90", justify="center", style="dim")
     if bankroll > 0:
         table.add_column("Wager", justify="center")
 
@@ -58,30 +61,68 @@ def display_card_predictions(
         duration_s = pred.get("pred_duration_seconds", 0)
         pred_over = pred.get("pred_over_prob", 0.5)
 
-        # Book line
-        book_over_odds = pred.get("book_over_odds", -110)
-        book_under_odds = pred.get("book_under_odds", -110)
-        book_over_impl = implied_probability(book_over_odds)
+        # Book line — skip when odds missing. Defaulting to -110/-110 would
+        # manufacture a phantom 50/50 no-vig prior and synthesize edges.
+        book_over_odds = pred.get("book_over_odds")
+        book_under_odds = pred.get("book_under_odds")
+        if book_over_odds is None or book_under_odds is None:
+            continue
+        p_over_nv, p_under_nv = no_vig_probabilities(book_over_odds, book_under_odds)
 
-        # Edge computation
-        over_edge = compute_edge(pred_over, book_over_impl)
-        under_edge = compute_edge(1 - pred_over, 1 - book_over_impl)
+        # Edge computation (vs. de-vigged book probabilities)
+        over_edge = compute_edge(pred_over, p_over_nv)
+        under_edge = compute_edge(1 - pred_over, p_under_nv)
 
-        # Decide bet direction
-        if over_edge > config.EDGE_THRESHOLD:
+        # Decide bet direction. Edge cap applies symmetrically to extreme
+        # over- and under-favorites — see config.USE_EDGE_CAP. Per-line
+        # threshold via get_edge_cap_threshold (falls back to the global
+        # for lines absent from EDGE_CAP_MAX_MODEL_P_BY_LINE).
+        use_edge_cap = getattr(config, "USE_EDGE_CAP", False)
+        _line_to_target = {
+            "O/U 1.5": "over_1_5_rounds",
+            "O/U 2.5": "over_2_5_rounds",
+            "O/U 3.5": "over_3_5_rounds",
+            "O/U 4.5": "over_4_5_rounds",
+        }
+        _target = _line_to_target.get(pred.get("book_line", "O/U 2.5"))
+        if hasattr(config, "get_edge_cap_threshold"):
+            edge_cap_thr = config.get_edge_cap_threshold(_target)
+        else:
+            edge_cap_thr = getattr(config, "EDGE_CAP_MAX_MODEL_P", 0.80)
+        over_capped = use_edge_cap and pred_over > edge_cap_thr
+        under_capped = use_edge_cap and (1 - pred_over) > edge_cap_thr
+        # Kelly taper: smooth reduction of the Kelly multiplier at high
+        # edges. See config.USE_KELLY_TAPER and the WF kernel's mirror
+        # in scripts/walk_forward_backtest.py:_run_window.
+        use_kelly_taper = getattr(config, "USE_KELLY_TAPER", False)
+        taper_start = getattr(config, "KELLY_TAPER_START_EDGE", 0.10)
+        taper_floor = getattr(config, "KELLY_TAPER_FLOOR", 0.0)
+        taper_end = 0.30
+
+        def _taper_mult(e):
+            if not use_kelly_taper or e <= taper_start:
+                return 1.0
+            if e >= taper_end:
+                return taper_floor
+            frac = (e - taper_start) / (taper_end - taper_start)
+            return 1.0 - frac * (1.0 - taper_floor)
+
+        if over_edge > config.EDGE_THRESHOLD and not over_capped:
             bet_side = "OVER"
             line_val = pred.get("book_line", "O/U 2.5").replace("O/U ", "")
             edge = over_edge
             odds = book_over_odds
             decimal_odds = american_to_decimal(odds)
             kelly = fractional_kelly(pred_over, decimal_odds, config.KELLY_FRACTION)
-        elif under_edge > config.EDGE_THRESHOLD:
+            kelly *= _taper_mult(over_edge)
+        elif under_edge > config.EDGE_THRESHOLD and not under_capped:
             bet_side = "UNDER"
             line_val = pred.get("book_line", "O/U 2.5").replace("O/U ", "")
             edge = under_edge
             odds = book_under_odds
             decimal_odds = american_to_decimal(odds)
             kelly = fractional_kelly(1 - pred_over, decimal_odds, config.KELLY_FRACTION)
+            kelly *= _taper_mult(under_edge)
         else:
             bet_side = "NO BET"
             edge = max(over_edge, under_edge)
@@ -110,12 +151,24 @@ def display_card_predictions(
         bet_text = Text(f"{bet_side} {line_val}", style=bet_style)
         odds_text = Text(f"{odds:+d}", style="white")
 
+        def _rounds(v):
+            return f"{v / config.ROUND_DURATION_SECONDS:.1f}" if v else "—"
+
+        band_p10 = pred.get("pred_duration_p10")
+        band_p50 = pred.get("pred_duration_p50")
+        band_p90 = pred.get("pred_duration_p90")
+        band_text = (
+            f"{_rounds(band_p10)}–{_rounds(band_p50)}–{_rounds(band_p90)}"
+            if band_p10 is not None else "—"
+        )
+
         row_data = [
             str(bet_num),
             bet_text,
             pred["fight"],
             odds_text,
             edge_text,
+            band_text,
         ]
         if bankroll > 0:
             wager = round(kelly * bankroll)
@@ -141,10 +194,16 @@ def display_card_predictions(
 
 
 def _get_best_edge(pred: dict) -> float:
-    """Get the best edge (over or under) for a prediction."""
+    """Get the best edge (over or under) for a prediction.
+
+    Returns 0.0 when odds are missing — no synthetic de-vigged prior.
+    """
     pred_over = pred.get("pred_over_prob", 0.5)
-    book_over_odds = pred.get("book_over_odds", -110)
-    book_over_impl = implied_probability(book_over_odds)
-    over_edge = compute_edge(pred_over, book_over_impl)
-    under_edge = compute_edge(1 - pred_over, 1 - book_over_impl)
+    book_over_odds = pred.get("book_over_odds")
+    book_under_odds = pred.get("book_under_odds")
+    if book_over_odds is None or book_under_odds is None:
+        return 0.0
+    p_over_nv, p_under_nv = no_vig_probabilities(book_over_odds, book_under_odds)
+    over_edge = compute_edge(pred_over, p_over_nv)
+    under_edge = compute_edge(1 - pred_over, p_under_nv)
     return max(over_edge, under_edge)

@@ -1,0 +1,19 @@
+{
+    "event_name": "UFC Macau: Figueiredo vs. Song Yadong",
+    "event_date": "2026-05-30",
+    "fights": [
+        {"fighter1": "Deiveson Figueiredo", "fighter2": "Song Yadong", "fighter1_odds": 420, "fighter2_odds": -550},
+        {"fighter1": "Alonzo Menifield", "fighter2": "Zhang Mingyang", "fighter1_odds": 195, "fighter2_odds": -230},
+        {"fighter1": "Tallison Teixeira", "fighter2": "Sergei Pavlovich", "fighter1_odds": 375, "fighter2_odds": -475},
+        {"fighter1": "Cameron Smotherman", "fighter2": "Kai Asakura", "fighter1_odds": 250, "fighter2_odds": -300},
+        {"fighter1": "Sumudaerji", "fighter2": "Alex Perez", "fighter1_odds": 110, "fighter2_odds": -130},
+        {"fighter1": "Xiong Jingnan", "fighter2": "Angela Hill", "fighter1_odds": -225, "fighter2_odds": 190},
+        {"fighter1": "Rodrigo Vera", "fighter2": "Zhu KangJie", "fighter1_odds": -130, "fighter2_odds": 110},
+        {"fighter1": "Carlston Harris", "fighter2": "Jake Matthews", "fighter1_odds": 250, "fighter2_odds": -300},
+        {"fighter1": "Luis Felipe Dias", "fighter2": "Yi Sak Lee", "fighter1_odds": -175, "fighter2_odds": 150},
+        {"fighter1": "Cody Haddon", "fighter2": "Aoriqileng", "fighter1_odds": -350, "fighter2_odds": 285},
+        {"fighter1": "Jose Henrique", "fighter2": "Ding Meng", "fighter1_odds": 105, "fighter2_odds": -125},
+        {"fighter1": "Jesus Aguilar", "fighter2": "Rei Tsuruya", "fighter1_odds": 250, "fighter2_odds": -300},
+        {"fighter1": "Jaqueline Amorim", "fighter2": "Loma Lookboonmee", "fighter1_odds": -116, "fighter2_odds": -104}
+    ]
+}

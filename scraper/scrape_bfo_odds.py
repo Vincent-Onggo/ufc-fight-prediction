@@ -35,7 +35,7 @@ from rich.progress import (
 )
 
 import config
-from database.db import get_connection, upsert_odds
+from database.db import get_connection, upsert_odds, upsert_moneyline_odds
 
 console = Console()
 
@@ -315,26 +315,32 @@ def _save_event_cache(cache: dict[str, str]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _scrape_event_round_props(event_url: str) -> list[dict[str, Any]]:
-    """Scrape over/under round props from a BFO event page.
+def _scrape_event_odds(event_url: str) -> dict[str, list[dict[str, Any]]]:
+    """Scrape over/under round props AND H2H moneylines from a BFO event page.
 
     BFO uses two parallel tables with matching row counts:
     - Table 0 (class: odds-table-responsive-header): labels (fighter names, prop names)
     - Table 1 (class: odds-table): odds values across sportsbook columns
 
-    Rows match by index. Fighter rows have <a href="/fighters/..."> links.
-    Prop rows have class="pr" and text like "Over 1½ rounds".
+    Rows match by index. Fighter rows have <a href="/fighters/..."> links and
+    the matching odds row carries the fighter's H2H moneyline. Prop rows
+    follow with text like "Over 1½ rounds" / "Under 1½ rounds" plus method
+    props (KO/TKO, Submission, Decision) which we ignore here.
 
-    Returns list of dicts: fighter1, fighter2, line_type, over_odds, under_odds.
+    Returns ``{"round_props": [...], "moneyline": [...]}``:
+        round_props : {fighter1_name, fighter2_name, line_type, over_odds, under_odds}
+        moneyline   : {fighter1_name, fighter2_name, fighter1_odds, fighter2_odds}
+    Moneyline rows are emitted *once per fight* the moment we see fighter2's
+    name (because both prices have been collected by then).
     """
     soup = _fetch(event_url, delay=3.0)
     if soup is None:
         console.print(f"[red]Failed to fetch {event_url}[/]")
-        return []
+        return {"round_props": [], "moneyline": []}
 
     tables = soup.select("table.odds-table")
     if len(tables) < 2:
-        return []
+        return {"round_props": [], "moneyline": []}
 
     label_table = tables[0]  # Fighter names + prop labels
     odds_table = tables[1]   # Odds values
@@ -345,33 +351,57 @@ def _scrape_event_round_props(event_url: str) -> list[dict[str, Any]]:
     if len(label_rows) != len(odds_rows):
         console.print(f"[yellow]Row mismatch: {len(label_rows)} labels vs {len(odds_rows)} odds[/]")
 
-    odds_data = []
+    round_props: list[dict[str, Any]] = []
+    moneyline: list[dict[str, Any]] = []
     current_f1 = None
     current_f2 = None
-    pending_overs = {}  # line_val -> over_odds
+    current_f1_odds: int | None = None
+    current_f2_odds: int | None = None
+    pending_overs: dict[str, int] = {}
+
+    def _commit_moneyline_if_ready() -> None:
+        if (
+            current_f1
+            and current_f2
+            and current_f1_odds is not None
+            and current_f2_odds is not None
+        ):
+            moneyline.append({
+                "fighter1_name": current_f1,
+                "fighter2_name": current_f2,
+                "fighter1_odds": current_f1_odds,
+                "fighter2_odds": current_f2_odds,
+            })
 
     for i in range(min(len(label_rows), len(odds_rows))):
         label_row = label_rows[i]
         odds_row = odds_rows[i]
 
-        # Check if this is a fighter name row
+        # Fighter name rows carry the H2H moneyline in the matching odds row.
         fighter_link = label_row.select_one("a[href*='/fighters/']")
         if fighter_link:
             name = _clean(fighter_link.get_text())
             if not name or len(name) <= 1:
                 continue
+            ml_odds = _extract_best_odds(odds_row)
+
             if current_f1 is None:
                 current_f1 = name
+                current_f1_odds = ml_odds
             elif current_f2 is None and name != current_f1:
                 current_f2 = name
+                current_f2_odds = ml_odds
+                _commit_moneyline_if_ready()
             elif name != current_f1 and name != current_f2:
-                # New fight — reset
+                # New fight — reset and start over with this fighter as f1.
                 current_f1 = name
+                current_f1_odds = ml_odds
                 current_f2 = None
+                current_f2_odds = None
                 pending_overs = {}
             continue
 
-        # Check if this is a round prop row
+        # Round-prop rows.
         label_text = _clean(label_row.get_text())
         over_match = re.match(r"^Over\s+(\d+)½\s+rounds?$", label_text, re.I)
         under_match = re.match(r"^Under\s+(\d+)½\s+rounds?$", label_text, re.I)
@@ -386,7 +416,7 @@ def _scrape_event_round_props(event_url: str) -> list[dict[str, Any]]:
             line_val = under_match.group(1) + ".5"
             under_odds = _extract_best_odds(odds_row)
             if under_odds is not None and line_val in pending_overs:
-                odds_data.append({
+                round_props.append({
                     "fighter1_name": current_f1,
                     "fighter2_name": current_f2,
                     "line_type": f"over_under_{line_val}",
@@ -394,7 +424,12 @@ def _scrape_event_round_props(event_url: str) -> list[dict[str, Any]]:
                     "under_odds": under_odds,
                 })
 
-    return odds_data
+    return {"round_props": round_props, "moneyline": moneyline}
+
+
+# Back-compat shim — the old name returned only round props as a flat list.
+def _scrape_event_round_props(event_url: str) -> list[dict[str, Any]]:
+    return _scrape_event_odds(event_url)["round_props"]
 
 
 def _extract_best_odds(odds_row) -> Optional[int]:
@@ -427,7 +462,7 @@ def _match_odds_to_fights(
     db_fights: list[dict],
     db_fighters: dict[str, str],
 ) -> list[dict]:
-    """Match scraped odds to database fights. Returns list for upsert_odds()."""
+    """Match scraped O/U odds to database fights. Returns list for upsert_odds()."""
     matched = []
 
     for odds in odds_data:
@@ -450,6 +485,74 @@ def _match_odds_to_fights(
                     "source": "bestfightodds",
                 })
                 break
+
+    return matched
+
+
+def _match_moneyline_to_fights(
+    moneyline_data: list[dict],
+    db_fights: list[dict],
+    db_fighters: dict[str, str],
+) -> list[dict]:
+    """Match scraped moneyline odds to DB fights, canonicalizing orientation.
+
+    Returns list ready for upsert_moneyline_odds(). The output's
+    ``fighter1_id`` / ``fighter1_odds`` always refer to ``fights.fighter1_id``
+    (the DB orientation), regardless of which row BFO listed first. We work
+    out which BFO name maps to db_f1 vs db_f2 via the existing fuzzy match.
+    """
+    matched = []
+    for ml in moneyline_data:
+        bfo_n1 = ml["fighter1_name"]
+        bfo_n2 = ml["fighter2_name"]
+        bfo_o1 = ml["fighter1_odds"]
+        bfo_o2 = ml["fighter2_odds"]
+
+        for fight in db_fights:
+            db_f1_id = fight["fighter1_id"]
+            db_f2_id = fight["fighter2_id"]
+            db_n1 = db_fighters.get(db_f1_id, "")
+            db_n2 = db_fighters.get(db_f2_id, "")
+
+            # bfo_n1 corresponds to which DB fighter?
+            bfo1_is_db1 = _name_match(bfo_n1, db_n1) and not _name_match(bfo_n1, db_n2)
+            bfo1_is_db2 = _name_match(bfo_n1, db_n2) and not _name_match(bfo_n1, db_n1)
+            bfo2_is_db1 = _name_match(bfo_n2, db_n1) and not _name_match(bfo_n2, db_n2)
+            bfo2_is_db2 = _name_match(bfo_n2, db_n2) and not _name_match(bfo_n2, db_n1)
+
+            if bfo1_is_db1 and bfo2_is_db2:
+                f1_odds, f2_odds = bfo_o1, bfo_o2
+            elif bfo1_is_db2 and bfo2_is_db1:
+                f1_odds, f2_odds = bfo_o2, bfo_o1
+            else:
+                # Ambiguous (e.g. both BFO names fuzzy-match both DB names —
+                # can happen for siblings or near-identical strings). Fall
+                # back to looser symmetric match: if both pairs match in
+                # *some* direction, take the assignment that has a unique
+                # winner per side via similarity ratio.
+                from difflib import SequenceMatcher
+                a11 = SequenceMatcher(None, bfo_n1.lower(), db_n1.lower()).ratio()
+                a12 = SequenceMatcher(None, bfo_n1.lower(), db_n2.lower()).ratio()
+                a21 = SequenceMatcher(None, bfo_n2.lower(), db_n1.lower()).ratio()
+                a22 = SequenceMatcher(None, bfo_n2.lower(), db_n2.lower()).ratio()
+                straight = a11 + a22  # bfo1->db1, bfo2->db2
+                swapped = a12 + a21   # bfo1->db2, bfo2->db1
+                if straight >= 1.6 and straight >= swapped:
+                    f1_odds, f2_odds = bfo_o1, bfo_o2
+                elif swapped >= 1.6:
+                    f1_odds, f2_odds = bfo_o2, bfo_o1
+                else:
+                    continue  # No confident match — skip this fight.
+
+            matched.append({
+                "fight_id": fight["fight_id"],
+                "fighter1_id": db_f1_id,
+                "fighter2_id": db_f2_id,
+                "fighter1_odds": f1_odds,
+                "fighter2_odds": f2_odds,
+                "source": "bestfightodds",
+            })
+            break
 
     return matched
 
@@ -533,14 +636,27 @@ def scrape_historical_odds(
     start_date: str = "2020-01-01",
     dry_run: bool = False,
     max_fighters: int = 80,
+    snapshot_type: str | None = None,
 ) -> dict[str, int]:
     """Scrape historical odds from BFO for all events since start_date.
 
     Steps:
     1. Discover BFO event URLs via fighter pages
-    2. For each discovered event, scrape O/U round props
+    2. For each discovered event, scrape O/U round props + moneylines
     3. Match scraped odds to DB fights
-    4. Insert into odds_rounds
+    4. Insert into odds_rounds + odds_moneyline
+
+    ``snapshot_type``: when set to ``"open"`` or ``"close"``, every row
+    written has the suffix folded into its source so that open and close
+    snapshots can coexist (different PK). When None, behavior is the
+    historical default — write to base source ``bestfightodds`` only,
+    overwriting any prior row.
+
+    Suggested usage going forward:
+      * Daily cron 7 days before each event:  --snapshot-type open
+      * Fight-day cron a few hours before:   --snapshot-type close
+    Both populate `odds_moneyline` rows that ``get_moneyline_open_close``
+    teases apart for line-movement features.
     """
     conn = get_connection()
 
@@ -576,10 +692,14 @@ def scrape_historical_odds(
         "odds_found": 0,
         "odds_matched": 0,
         "odds_imported": 0,
+        "ml_found": 0,
+        "ml_matched": 0,
+        "ml_imported": 0,
     }
 
     # Step 2-3: Scrape each event
-    all_odds = []
+    all_odds: list[dict] = []
+    all_moneyline: list[dict] = []
 
     with Progress(
         SpinnerColumn(),
@@ -598,28 +718,49 @@ def scrape_historical_odds(
             ).fetchall()
             event_fights = [dict(f) for f in event_fights]
 
-            odds_data = _scrape_event_round_props(bfo_url)
+            scraped = _scrape_event_odds(bfo_url)
+            odds_data = scraped["round_props"]
+            ml_data = scraped["moneyline"]
             stats["events_scraped"] += 1
             stats["odds_found"] += len(odds_data)
+            stats["ml_found"] += len(ml_data)
 
-            if odds_data:
+            if odds_data or ml_data:
                 progress.console.print(
-                    f"  {db_ev['name']}: {len(odds_data)} prop lines"
+                    f"  {db_ev['name']}: {len(odds_data)} prop lines, "
+                    f"{len(ml_data)} moneylines"
                 )
 
             matched = _match_odds_to_fights(odds_data, event_fights, db_fighters)
             stats["odds_matched"] += len(matched)
             all_odds.extend(matched)
 
+            ml_matched = _match_moneyline_to_fights(
+                ml_data, event_fights, db_fighters
+            )
+            stats["ml_matched"] += len(ml_matched)
+            all_moneyline.extend(ml_matched)
+
             progress.update(task, advance=1)
 
-    # Step 4: Insert
-    if not dry_run and all_odds:
-        inserted = upsert_odds(conn, all_odds)
+    # Step 4: Insert. Tag every row with snapshot_type if requested so
+    # the source field carries `_open` / `_close` suffixes.
+    if snapshot_type:
+        for o in all_odds:
+            o["snapshot_type"] = snapshot_type
+        for o in all_moneyline:
+            o["snapshot_type"] = snapshot_type
+    if not dry_run:
+        if all_odds:
+            inserted = upsert_odds(conn, all_odds)
+            stats["odds_imported"] = inserted
+        if all_moneyline:
+            ml_inserted = upsert_moneyline_odds(conn, all_moneyline)
+            stats["ml_imported"] = ml_inserted
         conn.commit()
-        stats["odds_imported"] = inserted
-    elif dry_run:
+    else:
         stats["odds_imported"] = len(all_odds)
+        stats["ml_imported"] = len(all_moneyline)
 
     conn.close()
 
@@ -664,6 +805,18 @@ def main():
         "--max-fighters", type=int, default=80,
         help="Max fighters to search on BFO for event discovery (default: 80).",
     )
+    parser.add_argument(
+        "--snapshot-type", choices=("open", "close"), default=None,
+        help=(
+            "Tag scraped rows with this snapshot type. Source becomes "
+            "'bestfightodds_open' / 'bestfightodds_close' so multiple "
+            "snapshots per fight coexist (different PKs). Recommended "
+            "use: --snapshot-type open in a fight-week cron, "
+            "--snapshot-type close in a fight-day cron. Omit on the "
+            "historical backfill to preserve existing source='bestfightodds' "
+            "rows."
+        ),
+    )
     args = parser.parse_args()
 
     if args.generate_csv:
@@ -687,6 +840,7 @@ def main():
             start_date=args.start_date,
             dry_run=args.dry_run,
             max_fighters=args.max_fighters,
+            snapshot_type=args.snapshot_type,
         )
 
 

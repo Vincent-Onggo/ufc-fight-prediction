@@ -1,5 +1,16 @@
 """Feature configuration and registry."""
 
+# Fight method values that should be excluded from both training labels and
+# historical aggregates. These outcomes have unreliable durations (fight
+# didn't complete normally) and pollute been_finished_rate / finish_rate.
+EXCLUDED_METHODS = ("Overturned", "CNC", "DQ", "NC")
+
+# SQL fragment for injecting into WHERE clauses. Uses COALESCE so NULL
+# methods don't get dropped inadvertently.
+EXCLUDED_METHODS_SQL = (
+    "COALESCE(f.method,'') NOT IN ('Overturned','CNC','DQ','NC')"
+)
+
 # Weight class ordinal encoding (heavier = higher, more finishes expected)
 WEIGHT_CLASS_ENCODING = {
     "Women's Strawweight": 0,
@@ -78,6 +89,13 @@ FIGHTER_FEATURES = [
     "recent_takedown_accuracy",
     "recent_takedown_defense",
     "recent_absorbed_per_min",
+    # Opponent-quality (Elo) features — emitted only when
+    # config.USE_ELO_FEATURES=True (default False; ablation 2026-04-26
+    # showed null result on WF backtest).
+    # "elo", "avg_opp_elo", "avg_opp_elo_finished", "max_opp_elo_finished",
+    # "avg_opp_elo_finished_by", "max_opp_elo_finished_by",
+    # "quality_adj_finish_rate", "quality_adj_been_finished_rate",
+    # "num_finishes_vs_top_opponents",
 ]
 
 # Fight-level features
@@ -98,7 +116,6 @@ FIGHT_FEATURES = [
     "referee_early_stoppage_rate",
     "referee_decision_rate",
     "referee_total_fights",
-    "is_title_fight",
     "is_main_event",
     # Cardio features
     "cardio_differential",
@@ -106,6 +123,10 @@ FIGHT_FEATURES = [
     "cardio_mismatch",
     # Venue features
     "is_small_cage",
+    # Opponent-quality (Elo) fight-level features — gated by
+    # config.USE_ELO_FEATURES (default False).
+    # "elo_differential", "avg_elo", "combined_avg_opp_elo",
+    # "combined_quality_adj_finish_rate",
 ]
 
 # Style vector features (per fighter)

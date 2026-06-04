@@ -5,12 +5,20 @@ All functions take pre-fight data only (strict temporal filtering).
 
 import sqlite3
 from datetime import datetime, date
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 import numpy as np
 
 import config
-from features.feature_config import WEIGHT_CLASS_ENCODING, STANCE_ENCODING, STANCE_MATCHUP_ENCODING
+from features.feature_config import (
+    WEIGHT_CLASS_ENCODING,
+    STANCE_ENCODING,
+    STANCE_MATCHUP_ENCODING,
+    EXCLUDED_METHODS_SQL,
+)
+
+if TYPE_CHECKING:
+    from features.elo import EloTable
 
 
 def _recency_weighted_average(
@@ -37,6 +45,7 @@ def compute_fighter_features(
     conn: sqlite3.Connection,
     fighter_id: str,
     before_date: str,
+    elo_table: Optional["EloTable"] = None,
 ) -> dict[str, Any]:
     """Compute all duration-related features for a fighter using only pre-fight data.
 
@@ -44,17 +53,22 @@ def compute_fighter_features(
         conn: Database connection.
         fighter_id: Fighter ID.
         before_date: ISO date string. Only fights before this date are used.
+        elo_table: Optional pre-built Elo table (see features/elo.py).
+            When omitted, opponent-quality (elo_*) features are returned
+            as None — useful for tests that don't care about those.
 
     Returns:
         Dict of feature_name -> value.
     """
-    # Get fighter's prior fights
+    # Get fighter's prior fights (excluding NC/DQ/Overturned — those
+    # outcomes have unreliable durations and pollute finish-rate aggregates).
     fights = conn.execute(
-        """SELECT f.*, fi.dob, fi.height_inches, fi.reach_inches, fi.stance
+        f"""SELECT f.*, fi.dob, fi.height_inches, fi.reach_inches, fi.stance
            FROM fights f
            JOIN fighters fi ON fi.fighter_id = ?
            WHERE (f.fighter1_id = ? OR f.fighter2_id = ?)
              AND f.event_date < ?
+             AND {EXCLUDED_METHODS_SQL}
            ORDER BY f.event_date DESC""",
         (fighter_id, fighter_id, fighter_id, before_date),
     ).fetchall()
@@ -168,6 +182,20 @@ def compute_fighter_features(
     features["recent_sub_finish_rate"] = _recency_weighted_average(per_fight_sub_finish)
     features["recent_been_finished_rate"] = _recency_weighted_average(per_fight_been_finished)
     features["recent_early_finish_rate"] = _recency_weighted_average(per_fight_early_finish)
+
+    # Short-window last-3 means: complements the exponentially-weighted
+    # `recent_*` by capturing an un-dampened signal from the most recent
+    # stretch. NaN when <3 prior fights — trees route natively.
+    last3_durations = [d for d in durations[:3] if d is not None]
+    if len(last3_durations) >= 3:
+        features["last_3_fights_avg_duration"] = float(np.mean(last3_durations))
+    else:
+        features["last_3_fights_avg_duration"] = None
+
+    if len(per_fight_finish) >= 3:
+        features["last_3_fights_finish_rate"] = float(np.mean(per_fight_finish[:3]))
+    else:
+        features["last_3_fights_finish_rate"] = None
 
     # --- Experience features ---
     five_round_fights = sum(1 for f in fights if f["scheduled_rounds"] == 5)
@@ -321,7 +349,133 @@ def compute_fighter_features(
         _fill_striking_defaults(features)
         _fill_recent_striking_defaults(features)
 
+    # --- Opponent-quality (Elo) features ---
+    # Quantifies *who* the fighter has been finishing / being finished by.
+    # A 70 % finish rate against can-level opposition (avg opp Elo 1400)
+    # tells the model less about finishing power than the same rate against
+    # contender-level opposition (avg opp Elo 1650). Without this signal the
+    # tree treats both fighters identically. Trees route NaN natively, so
+    # missing values (no prior fights, no finishes, etc.) are passed through
+    # without imputation.
+    _fill_elo_features(features, fights, fighter_id, elo_table)
+
     return features
+
+
+def _fill_elo_features(
+    features: dict,
+    fights: list,
+    fighter_id: str,
+    elo_table: Optional["EloTable"],
+) -> None:
+    """Populate elo_* features from prior fights + Elo table.
+
+    When ``elo_table`` is None (e.g. ``USE_ELO_FEATURES=False`` or tests
+    that don't pre-build one) this function is a no-op — no keys are
+    added to ``features``. That keeps the feature-matrix column set
+    identical to the pre-Elo shape when the flag is off.
+    """
+    if elo_table is None:
+        return
+
+    keys = [
+        "elo",
+        "avg_opp_elo",
+        "avg_opp_elo_finished",
+        "max_opp_elo_finished",
+        "avg_opp_elo_finished_by",
+        "max_opp_elo_finished_by",
+        "quality_adj_finish_rate",
+        "quality_adj_been_finished_rate",
+        "num_finishes_vs_top_opponents",
+    ]
+    for k in keys:
+        features.setdefault(k, None)
+
+    if not fights:
+        return
+
+    # Fighter's current Elo as of `before_date` (the call site already
+    # filtered prior fights to before_date, so we can use the most recent
+    # one's post-elo via the history lookup).
+    last_date = fights[0]["event_date"]  # fights are DESC sorted
+    # Use one-past-last-date so the lookup includes the most recent fight.
+    # Equivalent: pull last entry from history. Simpler: walk fights and
+    # use the opp_pre_elo to derive — but we already have history.
+    # Compute by stepping through the table (dates are ASC there).
+    elo_now = elo_table.current_elo(fighter_id, _next_day(last_date))
+    features["elo"] = elo_now
+
+    opp_elos = []
+    finish_opp_elos = []
+    been_finished_opp_elos = []
+    for f in fights:
+        method = (f["method"] or "").lower()
+        is_win = f["winner_id"] == fighter_id
+        is_loss = f["winner_id"] and f["winner_id"] != fighter_id
+        is_finish = ("ko" in method) or ("sub" in method)
+
+        opp_elo = elo_table.opp_pre_elo.get((fighter_id, f["fight_id"]))
+        if opp_elo is None:
+            continue
+        opp_elos.append(opp_elo)
+        if is_win and is_finish:
+            finish_opp_elos.append(opp_elo)
+        if is_loss and is_finish:
+            been_finished_opp_elos.append(opp_elo)
+
+    if not opp_elos:
+        return
+
+    features["avg_opp_elo"] = float(np.mean(opp_elos))
+
+    if finish_opp_elos:
+        features["avg_opp_elo_finished"] = float(np.mean(finish_opp_elos))
+        features["max_opp_elo_finished"] = float(np.max(finish_opp_elos))
+    if been_finished_opp_elos:
+        features["avg_opp_elo_finished_by"] = float(np.mean(been_finished_opp_elos))
+        features["max_opp_elo_finished_by"] = float(np.max(been_finished_opp_elos))
+
+    # Quality-adjusted finish rate: weight each fight by opp_elo / 1500
+    # so finishes vs strong opponents count more, finishes vs weak ones
+    # count less. Numerator = sum of weights for fights ending in a
+    # finish-for-this-fighter; denominator = sum across all prior fights.
+    # If the fighter only fought average opponents, this collapses to the
+    # raw finish_rate.
+    weights = [e / 1500.0 for e in opp_elos]
+    w_sum = sum(weights) or 1.0
+    finish_w = 0.0
+    been_finished_w = 0.0
+    for f, w in zip(fights, weights):
+        if elo_table.opp_pre_elo.get((fighter_id, f["fight_id"])) is None:
+            continue
+        method = (f["method"] or "").lower()
+        is_win = f["winner_id"] == fighter_id
+        is_loss = f["winner_id"] and f["winner_id"] != fighter_id
+        is_finish = ("ko" in method) or ("sub" in method)
+        if is_win and is_finish:
+            finish_w += w
+        if is_loss and is_finish:
+            been_finished_w += w
+    features["quality_adj_finish_rate"] = finish_w / w_sum
+    features["quality_adj_been_finished_rate"] = been_finished_w / w_sum
+
+    # Count of finishes against above-1550 (above-average) opponents.
+    # Cheap, interpretable indicator the tree can use for hard-cutoff
+    # splits like "has this fighter ever finished a real contender?".
+    features["num_finishes_vs_top_opponents"] = sum(
+        1 for e in finish_opp_elos if e >= 1550.0
+    )
+
+
+def _next_day(date_str: str) -> str:
+    """Return the day after `date_str` (YYYY-MM-DD).
+
+    Used to query `current_elo` *inclusive* of the last prior fight.
+    """
+    from datetime import datetime, timedelta
+    d = datetime.strptime(date_str, "%Y-%m-%d") + timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
 
 
 def _compute_absorbed_per_min(
@@ -406,7 +560,13 @@ def _fill_recent_striking_defaults(features: dict) -> None:
 
 
 def _empty_fighter_features() -> dict[str, Any]:
-    """Return all-None features for a fighter with no prior fights."""
+    """Return all-None features for a fighter with no prior fights.
+
+    Elo features are intentionally NOT included here — `_fill_elo_features`
+    adds them only when an ``elo_table`` is supplied. With the gate
+    (``config.USE_ELO_FEATURES``) off, the column set matches the
+    pre-Elo matrix exactly.
+    """
     return {
         "num_fights": 0,
         "avg_fight_duration": None,
@@ -448,6 +608,8 @@ def _empty_fighter_features() -> dict[str, Any]:
         "recent_takedown_accuracy": None,
         "recent_takedown_defense": None,
         "recent_absorbed_per_min": None,
+        "last_3_fights_avg_duration": None,
+        "last_3_fights_finish_rate": None,
     }
 
 
@@ -518,7 +680,9 @@ def compute_fight_level_features(
 
     # --- Structural features ---
     features["scheduled_rounds"] = fight.get("scheduled_rounds", 3)
-    features["is_title_fight"] = fight.get("is_title_fight", 0)
+    # is_title_fight intentionally omitted: the scraper's detection never
+    # fires against UFCStats weight-class text, so the column was 100%
+    # zero in the DB. scheduled_rounds captures the main signal (3 vs 5).
     features["is_main_event"] = fight.get("is_main_event", 0)
 
     # Weight class
@@ -594,17 +758,54 @@ def compute_fight_level_features(
     # --- Referee features ---
     referee_id = fight.get("referee_id")
     event_date = fight.get("event_date", "")
+    weight_class = fight.get("weight_class")
+    # --- Elo-derived fight-level features ---
+    # Only emitted when at least one fighter actually carries an `elo` key.
+    # When `USE_ELO_FEATURES` is off, the upstream `compute_fighter_features`
+    # call doesn't add Elo keys, so this block is a no-op and the column
+    # set matches the pre-Elo matrix exactly.
+    has_elo = ("elo" in f1_features) or ("elo" in f2_features)
+    if has_elo:
+        f1_elo = f1_features.get("elo")
+        f2_elo = f2_features.get("elo")
+        if f1_elo is not None and f2_elo is not None:
+            features["elo_differential"] = abs(f1_elo - f2_elo)
+            features["avg_elo"] = (f1_elo + f2_elo) / 2.0
+        else:
+            features["elo_differential"] = None
+            features["avg_elo"] = None
+
+        f1_aoe = f1_features.get("avg_opp_elo")
+        f2_aoe = f2_features.get("avg_opp_elo")
+        if f1_aoe is not None and f2_aoe is not None:
+            features["combined_avg_opp_elo"] = (f1_aoe + f2_aoe) / 2.0
+        else:
+            features["combined_avg_opp_elo"] = None
+
+        f1_qfr = f1_features.get("quality_adj_finish_rate")
+        f2_qfr = f2_features.get("quality_adj_finish_rate")
+        if f1_qfr is not None and f2_qfr is not None:
+            features["combined_quality_adj_finish_rate"] = (f1_qfr + f2_qfr) / 2.0
+        else:
+            features["combined_quality_adj_finish_rate"] = None
+
     if referee_id and event_date:
         from database.db import get_referee_stats_before
-        ref_stats = get_referee_stats_before(conn, referee_id, event_date)
+        ref_stats = get_referee_stats_before(
+            conn, referee_id, event_date, weight_class=weight_class
+        )
         features["referee_avg_duration"] = ref_stats.get("avg_duration")
         features["referee_early_stoppage_rate"] = ref_stats.get("early_stoppage_rate")
+        features["referee_late_stoppage_rate"] = ref_stats.get("late_stoppage_rate")
         features["referee_decision_rate"] = ref_stats.get("decision_rate")
+        features["referee_decision_rate_wc"] = ref_stats.get("decision_rate_wc")
         features["referee_total_fights"] = ref_stats.get("total_fights", 0)
     else:
         features["referee_avg_duration"] = None
         features["referee_early_stoppage_rate"] = None
+        features["referee_late_stoppage_rate"] = None
         features["referee_decision_rate"] = None
+        features["referee_decision_rate_wc"] = None
         features["referee_total_fights"] = 0
 
     return features

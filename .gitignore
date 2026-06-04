@@ -16,6 +16,23 @@ data/ufc.db-wal
 data/ufc.db-shm
 *.csv
 
+# Working data artifacts (analysis dumps, logs, plots, caches, generated matrices).
+# Keep markdown docs/plans under data/.
+data/*.json
+data/**/*.json
+data/*.log
+data/*.png
+data/*.parquet
+data/*.html
+data/bfo_cache/
+!data/*.md
+
+# Marketing assets
+Marketing/
+
+# Scratch / one-off analysis scripts
+/analyze_*.py
+
 # Trained models
 models/saved/*.pkl
 models/saved/*.joblib

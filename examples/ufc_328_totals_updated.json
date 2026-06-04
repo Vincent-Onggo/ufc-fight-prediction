@@ -1,0 +1,19 @@
+{
+  "event_name": "UFC 328: Strickland vs Chimaev",
+  "event_date": "2026-05-09",
+  "fights": [
+    {"fighter1": "Sean Strickland",     "fighter2": "Khamzat Chimaev",       "scheduled_rounds": 5, "book_line": "O/U 3.5", "book_over_odds":  115, "book_under_odds": -135},
+    {"fighter1": "Tatsuro Taira",       "fighter2": "Joshua Van",            "scheduled_rounds": 5, "book_line": "O/U 3.5", "book_over_odds": -115, "book_under_odds": -105},
+    {"fighter1": "Waldo Cortes Acosta", "fighter2": "Alexander Volkov",      "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -225, "book_under_odds":  189},
+    {"fighter1": "Joaquin Buckley",     "fighter2": "Sean Brady",            "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -110, "book_under_odds": -110},
+    {"fighter1": "Jeremy Stephens",     "fighter2": "King Green",            "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -145, "book_under_odds":  125},
+    {"fighter1": "Ozzy Diaz",           "fighter2": "Ateba Gautier",         "scheduled_rounds": 3, "book_line": "O/U 1.5", "book_over_odds":  195, "book_under_odds": -235},
+    {"fighter1": "Yaroslav Amosov",     "fighter2": "Joel Alvarez",          "scheduled_rounds": 3, "book_line": "O/U 1.5", "book_over_odds": -225, "book_under_odds":  189},
+    {"fighter1": "Mateusz Rebecki",     "fighter2": "Grant Dawson",          "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -145, "book_under_odds":  125},
+    {"fighter1": "Jared Gordon",        "fighter2": "Jim Miller",            "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -160, "book_under_odds":  140},
+    {"fighter1": "Marco Tulio",         "fighter2": "Roman Kopylov",         "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -102, "book_under_odds": -118},
+    {"fighter1": "William Gomis",       "fighter2": "Pat Sabatini",          "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -152, "book_under_odds":  132},
+    {"fighter1": "Djorden Santos",      "fighter2": "Baisangur Susurkaev",   "scheduled_rounds": 3, "book_line": "O/U 1.5", "book_over_odds": -190, "book_under_odds":  165},
+    {"fighter1": "Jose Ochoa",          "fighter2": "Clayton Carpenter",     "scheduled_rounds": 3, "book_line": "O/U 2.5", "book_over_odds": -173, "book_under_odds":  152}
+  ]
+}

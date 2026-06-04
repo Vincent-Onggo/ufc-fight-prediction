@@ -15,6 +15,7 @@ from features.engineer import (
     get_feature_columns,
     impute_with_weight_class_averages,
 )
+from models.train_over_under import compute_sample_weights
 
 console = Console()
 
@@ -96,12 +97,14 @@ def tune_over_under(
             if len(y_train) < 50 or len(y_val) < 10:
                 continue
 
+            w_train = compute_sample_weights(df.loc[train_mask, "event_date"])
+
             if model_type == "xgboost":
                 model = XGBClassifier(**params)
             else:
                 model = LGBMClassifier(**params)
 
-            model.fit(X_train, y_train)
+            model.fit(X_train, y_train, sample_weight=w_train)
             y_proba = model.predict_proba(X_val)[:, 1]
             fold_losses.append(log_loss(y_val, y_proba))
 

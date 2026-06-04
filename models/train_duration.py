@@ -119,6 +119,60 @@ def _print_metrics(metrics: dict) -> None:
         )
 
 
+def train_duration_quantile_model(
+    alphas: tuple[float, ...] = (0.1, 0.5, 0.9),
+) -> dict[str, Any]:
+    """Train XGBoost quantile-regression models at the given alphas.
+
+    Uses ``reg:quantileerror`` (XGBoost >= 2.0). One model per alpha,
+    saved as a single bundle so ``score_card`` can render a duration
+    band without re-training. Display-only; NEVER fed into betting.
+    """
+    console.print(f"\n[bold]Training Duration Quantile Regression α={alphas}[/]")
+    df = build_feature_matrix()
+    df = impute_with_weight_class_averages(df)
+    target = "total_time_seconds"
+    df = df.dropna(subset=[target])
+    train_df, val_df, test_df = split_by_date(df)
+    feature_cols = get_feature_columns(df)
+
+    X_train = train_df[feature_cols].values
+    y_train = train_df[target].values
+    X_test = test_df[feature_cols].values
+    y_test = test_df[target].values
+
+    models: dict[float, Any] = {}
+    for a in alphas:
+        params = {
+            "n_estimators": 500, "max_depth": 3, "learning_rate": 0.03,
+            "min_child_weight": 20, "subsample": 0.7, "colsample_bytree": 0.5,
+            "reg_alpha": 1.0, "reg_lambda": 5.0, "gamma": 1.0,
+            "random_state": 42, "verbosity": 0,
+            "objective": "reg:quantileerror",
+            "quantile_alpha": a,
+        }
+        m = XGBRegressor(**params)
+        m.fit(X_train, y_train)
+        models[a] = m
+
+    # Coverage check on test: fraction of actuals inside [p10, p90] band.
+    p_lo = models[alphas[0]].predict(X_test)
+    p_hi = models[alphas[-1]].predict(X_test)
+    inside = float(np.mean((y_test >= p_lo) & (y_test <= p_hi)))
+    console.print(
+        f"  Test coverage for α[{alphas[0]},{alphas[-1]}] band: {inside:.1%}  "
+        f"(target = {alphas[-1] - alphas[0]:.0%})"
+    )
+
+    bundle = {"alphas": list(alphas), "models": models, "feature_cols": feature_cols}
+    out_path = os.path.join(config.MODELS_DIR, "duration_quantile.pkl")
+    with open(out_path, "wb") as f:
+        pickle.dump(bundle, f)
+    console.print(f"  Saved bundle → {out_path}")
+    return bundle
+
+
 if __name__ == "__main__":
     for mt in ["ridge", "xgboost", "lightgbm"]:
         train_duration_model(model_type=mt)
+    train_duration_quantile_model()

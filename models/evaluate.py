@@ -188,8 +188,15 @@ def betting_backtest(
     Returns:
         DataFrame with backtest results per threshold.
     """
+    # No odds → no bet. A 0.5/0.5 baseline manufactures edges on any
+    # prediction that drifts off 0.5, producing fictitious ROI numbers
+    # that have nothing to do with real book lines.
     if implied_probs is None:
-        implied_probs = np.full_like(y_proba, 0.5)
+        console.print(
+            "\n[yellow]betting_backtest: no implied_probs supplied — "
+            "skipping simulation (refusing to fabricate a 0.5 baseline).[/]"
+        )
+        return pd.DataFrame()
 
     console.print("\n[bold]Betting Backtest:[/]")
 
@@ -407,7 +414,6 @@ def full_evaluation(
     target = model_result.get("target", "over_2_5_rounds")
     try:
         from database.db import get_connection, get_odds_map
-        from predict.kelly import implied_probability
         import re
 
         # Convert target name to line_type (e.g. over_2_5_rounds -> over_under_2.5)
@@ -563,14 +569,19 @@ def validate_against_odds(
         over_odds = np.array([odds_map[fid]["over_odds"] for fid in fight_ids[mask]])
         under_odds = np.array([odds_map[fid]["under_odds"] for fid in fight_ids[mask]])
 
-        # Replace None implied probs
+        # Drop fights where the implied prob is missing rather than
+        # substituting 0.5 (which would manufacture phantom edges).
         valid_implied = np.array([v is not None for v in implied_over])
         if valid_implied.sum() < 20:
             console.print(f"  [yellow]Too few valid implied probabilities.[/]")
             summary[target] = {"coverage": coverage, "n_with_odds": n_with_odds, "status": "insufficient"}
             continue
 
-        implied_over_clean = np.array([v if v is not None else 0.5 for v in implied_over])
+        y_true_odds = y_true_odds[valid_implied]
+        y_proba_odds = y_proba_odds[valid_implied]
+        implied_over_clean = np.array([v for v in implied_over if v is not None])
+        over_odds = over_odds[valid_implied]
+        under_odds = under_odds[valid_implied]
 
         # Run backtest with real odds
         console.print(f"  Running backtest with real sportsbook odds...")

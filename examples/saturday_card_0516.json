@@ -1,0 +1,18 @@
+{
+  "event_date": "2026-05-16",
+  "fights": [
+    {"fighter1": "Christian Edwards", "fighter2": "Modestas Bukauskas", "fighter1_odds": 275, "fighter2_odds": -335},
+    {"fighter1": "Melquizael Costa", "fighter2": "Arnold Allen", "fighter1_odds": 110, "fighter2_odds": -130},
+    {"fighter1": "Daniel Santos", "fighter2": "Doo Ho Choi", "fighter1_odds": -170, "fighter2_odds": 145},
+    {"fighter1": "Juan Diaz", "fighter2": "Malcolm Wellmaker", "fighter1_odds": 234, "fighter2_odds": -274},
+    {"fighter1": "Benardo Sopaj", "fighter2": "Timmy Cuamba", "fighter1_odds": -150, "fighter2_odds": 130},
+    {"fighter1": "Khaos Williams", "fighter2": "Nikolay Veretennikov", "fighter1_odds": -121, "fighter2_odds": 101},
+    {"fighter1": "Ivan Erslan", "fighter2": "Tuco Tokkos", "fighter1_odds": -180, "fighter2_odds": 155},
+    {"fighter1": "Jacqueline Cavalcanti", "fighter2": "Ketlen Vieira", "fighter1_odds": -170, "fighter2_odds": 145},
+    {"fighter1": "Andre Petroski", "fighter2": "Cody Brundage", "fighter1_odds": -200, "fighter2_odds": 170},
+    {"fighter1": "Polyana Viana", "fighter2": "Alice Ardelean", "fighter1_odds": 170, "fighter2_odds": -200},
+    {"fighter1": "Luis Gurule", "fighter2": "Daniel Barez", "fighter1_odds": -144, "fighter2_odds": 124},
+    {"fighter1": "Nicolle Caliari", "fighter2": "Shauna Bannon", "fighter1_odds": -273, "fighter2_odds": 233},
+    {"fighter1": "Artur Minev", "fighter2": "Thomas Grantt", "fighter1_odds": 175, "fighter2_odds": -205}
+  ]
+}

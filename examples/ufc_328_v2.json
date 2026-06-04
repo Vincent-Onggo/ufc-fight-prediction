@@ -1,0 +1,18 @@
+{
+  "event_date": "2026-05-09",
+  "fights": [
+    {"fighter1": "Marco Tulio",         "fighter2": "Roman Kopylov",         "fighter1_odds": -180, "fighter2_odds":  155},
+    {"fighter1": "William Gomis",       "fighter2": "Pat Sabatini",          "fighter1_odds":  145, "fighter2_odds": -170},
+    {"fighter1": "Djorden Santos",      "fighter2": "Baisangur Susurkaev",   "fighter1_odds":  500, "fighter2_odds": -700},
+    {"fighter1": "Jared Gordon",        "fighter2": "Jim Miller",            "fighter1_odds": -260, "fighter2_odds":  220},
+    {"fighter1": "Tatsuro Taira",       "fighter2": "Joshua Van",            "fighter1_odds": -156, "fighter2_odds":  136},
+    {"fighter1": "Ozzy Diaz",           "fighter2": "Ateba Gautier",         "fighter1_odds":  900, "fighter2_odds":-1800},
+    {"fighter1": "Mateusz Rebecki",     "fighter2": "Grant Dawson",          "fighter1_odds":  125, "fighter2_odds": -145},
+    {"fighter1": "Yaroslav Amosov",     "fighter2": "Joel Alvarez",          "fighter1_odds": -185, "fighter2_odds":  160},
+    {"fighter1": "Sean Strickland",     "fighter2": "Khamzat Chimaev",       "fighter1_odds":  365, "fighter2_odds": -465},
+    {"fighter1": "Waldo Cortes Acosta", "fighter2": "Alexander Volkov",      "fighter1_odds":  124, "fighter2_odds": -144},
+    {"fighter1": "Joaquin Buckley",     "fighter2": "Sean Brady",            "fighter1_odds": -192, "fighter2_odds":  167},
+    {"fighter1": "Jeremy Stephens",     "fighter2": "King Green",            "fighter1_odds":  340, "fighter2_odds": -440},
+    {"fighter1": "Jose Ochoa",          "fighter2": "Clayton Carpenter",     "fighter1_odds": -170, "fighter2_odds":  145}
+  ]
+}

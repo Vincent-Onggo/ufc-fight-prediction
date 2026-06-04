@@ -1,0 +1,11 @@
+{
+    "event_name": "UFC 329: Holloway vs. McGregor",
+    "event_date": "2026-07-12",
+    "fights": [
+        {"fighter1": "Max Holloway", "fighter2": "Conor McGregor", "fighter1_odds": -400, "fighter2_odds": 330},
+        {"fighter1": "Paddy Pimblett", "fighter2": "Benoit Saint-Denis", "fighter1_odds": 155, "fighter2_odds": -180},
+        {"fighter1": "Mario Bautista", "fighter2": "Cory Sandhagen", "fighter1_odds": 130, "fighter2_odds": -150},
+        {"fighter1": "Loneer Kavanagh", "fighter2": "Brandon Royval", "fighter1_odds": -170, "fighter2_odds": 145},
+        {"fighter1": "Elisha Ellison", "fighter2": "Gable Steveson", "fighter1_odds": 900, "fighter2_odds": -1800}
+    ]
+}

@@ -1,0 +1,15 @@
+{
+  "event_date": "2026-05-30",
+  "fights": [
+    {"fighter1": "Iwo Baraniewski",   "fighter2": "Junior Tafa",        "fighter1_odds": -265, "fighter2_odds":  200},
+    {"fighter1": "John Yannis",       "fighter2": "Marcus McGhee",      "fighter1_odds":  350, "fighter2_odds": -520},
+    {"fighter1": "Belal Muhammad",    "fighter2": "Gabriel Bonfim",     "fighter1_odds": -156, "fighter2_odds":  122},
+    {"fighter1": "Brendan Allen",     "fighter2": "Edmen Shahbazyan",   "fighter1_odds": -245, "fighter2_odds":  186},
+    {"fighter1": "Fares Ziam",        "fighter2": "Tom Nolan",          "fighter1_odds": -320, "fighter2_odds":  235},
+    {"fighter1": "Bruno Silva",       "fighter2": "Edgar Chairez",      "fighter1_odds": -132, "fighter2_odds":  104},
+    {"fighter1": "Joanderson Brito",  "fighter2": "Jordan Leavitt",     "fighter1_odds": -194, "fighter2_odds":  150},
+    {"fighter1": "Chelsea Chandler",  "fighter2": "Priscila Cachoeira", "fighter1_odds": -120, "fighter2_odds": -106},
+    {"fighter1": "Bryce Mitchell",    "fighter2": "Victor Henry",       "fighter1_odds": -250, "fighter2_odds":  190},
+    {"fighter1": "Imanol Rodriguez",  "fighter2": "Matt Schnell",       "fighter1_odds": -1400,"fighter2_odds":  680}
+  ]
+}

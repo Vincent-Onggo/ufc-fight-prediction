@@ -251,7 +251,7 @@ def get_backtest_data(target: str = "over_2_5_rounds", model_type: str = "xgboos
     """
     from features.engineer import get_feature_columns, split_by_date
     from database.db import get_odds_map
-    from predict.kelly import implied_probability, american_to_decimal
+    from predict.kelly import american_to_decimal
 
     df = get_feature_matrix_cached()
     df = df.dropna(subset=[target])

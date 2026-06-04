@@ -1,0 +1,17 @@
+{
+  "event_date": "2026-05-25",
+  "fights": [
+    {
+      "fighter1": "Movsar Evloev",
+      "fighter2": "Lerone Murphy",
+      "fighter1_odds": -200,
+      "fighter2_odds": 165
+    },
+    {
+      "fighter1": "Islam Makhachev",
+      "fighter2": "Justin Gaethje",
+      "fighter1_odds": -240,
+      "fighter2_odds": 195
+    }
+  ]
+}

@@ -6,6 +6,7 @@ Unified model for both 3-round and 5-round fights using scheduled_rounds as a fe
 
 import os
 import pickle
+from datetime import datetime
 from typing import Any, Optional
 
 import numpy as np
@@ -36,6 +37,47 @@ from sklearn.isotonic import IsotonicRegression
 console = Console()
 
 
+def drop_dead_weight_features(feature_cols: list[str]) -> list[str]:
+    """Drop venue / commission / referee features.
+
+    Step 3 of the 2026-04 calibration audit found these 9 features carry
+    <1 % of |SHAP| attribution and their presence inflates per-window
+    ECE by ~0.01 without contributing signal. Controlled by
+    ``config.DROP_DEAD_WEIGHT_FEATURES``.
+    """
+    def _is_dead(c: str) -> bool:
+        lc = c.lower()
+        return (
+            lc.startswith("venue_")
+            or lc.startswith("commission_")
+            or lc == "is_international_card"
+            or lc.startswith("referee_")
+        )
+    return [c for c in feature_cols if not _is_dead(c)]
+
+
+def compute_sample_weights(event_dates: pd.Series, reference_date: str | None = None) -> np.ndarray:
+    """Compute exponential decay sample weights based on fight date.
+
+    More recent fights get higher weight. Uses half-life from config so that
+    a fight from SAMPLE_WEIGHT_HALF_LIFE_YEARS ago gets weight 0.5.
+
+    Args:
+        event_dates: Series of date strings (YYYY-MM-DD).
+        reference_date: Date to measure recency from. Defaults to the max date in the series.
+
+    Returns:
+        Array of weights in [0, 1], with the most recent fight(s) at 1.0.
+    """
+    half_life_years = getattr(config, "SAMPLE_WEIGHT_HALF_LIFE_YEARS", 5.0)
+    dates = pd.to_datetime(event_dates)
+    ref = pd.to_datetime(reference_date) if reference_date else dates.max()
+    years_ago = (ref - dates).dt.total_seconds() / (365.25 * 86400)
+    decay_rate = np.log(2) / half_life_years
+    weights = np.exp(-decay_rate * years_ago)
+    return weights
+
+
 class CalibratedModel:
     """Wrapper that applies calibration to a base classifier.
 
@@ -63,6 +105,7 @@ def train_over_under_model(
     model_type: str = "xgboost",
     calibrate: bool = True,
     params: Optional[dict[str, Any]] = None,
+    market_blind: bool = False,
 ) -> dict[str, Any]:
     """Train and evaluate the over/under classifier.
 
@@ -88,12 +131,58 @@ def train_over_under_model(
     train_df, val_df, test_df = split_by_date(df)
 
     feature_cols = get_feature_columns(df)
+    if getattr(config, "DROP_DEAD_WEIGHT_FEATURES", False):
+        before = len(feature_cols)
+        feature_cols = drop_dead_weight_features(feature_cols)
+        console.print(
+            f"  [prune] dropped {before - len(feature_cols)} dead-weight "
+            f"(venue/commission/referee) features; {len(feature_cols)} retained"
+        )
+    if market_blind:
+        from features.market_features import get_market_feature_columns
+        blind_drop = set(get_market_feature_columns())
+        feature_cols = [c for c in feature_cols if c not in blind_drop]
+        console.print(
+            f"  [market-blind] dropped {len(blind_drop)} market cols; "
+            f"{len(feature_cols)} features remain"
+        )
+
+    # Market features are kept as NaN for tree models (handled natively).
+    # Logistic regression can't accept NaN, so for that model only we
+    # fill market probabilities with 0.5 (neutral) and flags with 0.
+    if model_type == "logistic":
+        from features.market_features import get_market_feature_columns
+        from features.cardio_pace import get_cardio_diff_and_f1_f2_columns
+        from features.venue_commission import get_venue_commission_feature_columns
+
+        fill_map = {c: 0.5 for c in get_market_feature_columns()}
+        fill_map["market_has_any_odds"] = 0
+        fill_map["market_line_count"] = 0
+        # Logistic can't consume NaN. Cardio NaN means "no late-round data";
+        # neutral fill (median of healthy values) is acceptable for LR as
+        # a base learner. Trees keep NaN and route natively.
+        for c in get_cardio_diff_and_f1_f2_columns():
+            fill_map[c] = 0.0
+        for c in get_venue_commission_feature_columns():
+            fill_map[c] = 0.0
+        for name_df in (train_df, val_df, test_df):
+            for col, val in fill_map.items():
+                if col in name_df.columns:
+                    name_df[col] = name_df[col].fillna(val)
+
     X_train = train_df[feature_cols].values
     y_train = train_df[target].values
     X_val = val_df[feature_cols].values
     y_val = val_df[target].values
     X_test = test_df[feature_cols].values
     y_test = test_df[target].values
+
+    # Compute recency sample weights for training
+    w_train = compute_sample_weights(train_df["event_date"])
+    console.print(
+        f"  Sample weights: min={w_train.min():.3f}, median={np.median(w_train):.3f}, "
+        f"max={w_train.max():.3f} (half-life={config.SAMPLE_WEIGHT_HALF_LIFE_YEARS}y)"
+    )
 
     # Default params
     if params is None:
@@ -102,20 +191,46 @@ def train_over_under_model(
     # Train
     console.print(f"Training {model_type} model...")
     base_model = _create_model(model_type, params)
-    base_model.fit(X_train, y_train)
+    base_model.fit(X_train, y_train, sample_weight=w_train)
 
     # Calibrate
     if calibrate and model_type != "logistic":
         from models.calibration import (
-            IsotonicCalibrator, PlattCalibrator, TemperatureScaler,
-            select_best_calibrator, compute_ece,
+            IsotonicCalibrator, PlattCalibrator, TemperatureScaler, BetaCalibrator,
+            EnsembleCalibrator, select_best_calibrator, compute_ece,
+            cross_fit_oof_predictions,
         )
 
-        raw_proba = base_model.predict_proba(X_val)[:, 1]
+        use_oof = getattr(config, "USE_OOF_CALIBRATION", False)
+        if use_oof:
+            n_splits = getattr(config, "OOF_CALIBRATION_SPLITS", 5)
+            console.print(
+                f"  Generating OOF calibration set via {n_splits}-fold time-based cross-fit..."
+            )
+
+            def _factory(mt=model_type, pp=params):
+                return _create_model(mt, pp)
+
+            oof_proba = cross_fit_oof_predictions(
+                _factory, X_train, y_train,
+                train_df["event_date"], sample_weights=w_train,
+                n_splits=n_splits,
+            )
+            mask = ~np.isnan(oof_proba)
+            raw_proba = oof_proba[mask]
+            y_cal = y_train[mask]
+            console.print(
+                f"  OOF calibration set: {len(y_cal)} samples "
+                f"(vs {len(y_val)} val-only samples)"
+            )
+        else:
+            raw_proba = base_model.predict_proba(X_val)[:, 1]
+            y_cal = y_val
+
         cal_method = getattr(config, "CALIBRATION_METHOD", "auto")
 
         if cal_method == "auto":
-            calibrator, cal_name, cal_ece = select_best_calibrator(raw_proba, y_val)
+            calibrator, cal_name, cal_ece = select_best_calibrator(raw_proba, y_cal)
             if calibrator is None:
                 console.print("  No calibrator improved ECE; using raw probabilities.")
                 model = base_model
@@ -123,30 +238,67 @@ def train_over_under_model(
                 console.print(f"  Auto-selected: [bold]{cal_name}[/] (ECE={cal_ece:.4f})")
                 model = CalibratedModel(base_model, calibrator)
         elif cal_method == "isotonic":
-            calibrator = IsotonicCalibrator().fit(raw_proba, y_val)
+            calibrator = IsotonicCalibrator().fit(raw_proba, y_cal)
             model = CalibratedModel(base_model, calibrator)
         elif cal_method == "platt":
-            calibrator = PlattCalibrator().fit(raw_proba, y_val)
+            calibrator = PlattCalibrator().fit(raw_proba, y_cal)
             model = CalibratedModel(base_model, calibrator)
         elif cal_method == "temperature":
-            calibrator = TemperatureScaler().fit(raw_proba, y_val)
+            calibrator = TemperatureScaler().fit(raw_proba, y_cal)
             model = CalibratedModel(base_model, calibrator)
+        elif cal_method == "beta":
+            calibrator = BetaCalibrator().fit(raw_proba, y_cal)
+            model = CalibratedModel(base_model, calibrator)
+        elif cal_method == "ensemble":
+            # Honest held-out OOF ECE: 80/20 split so the reported ECE
+            # isn't the in-sample fit (isotonic drives self-ECE to ~0).
+            _rng = np.random.RandomState(42)
+            _perm = _rng.permutation(len(raw_proba))
+            _split = int(0.8 * len(raw_proba))
+            _tr, _ev = _perm[:_split], _perm[_split:]
+            _probe = EnsembleCalibrator().fit(raw_proba[_tr], y_cal[_tr])
+            cal_ece = compute_ece(y_cal[_ev], _probe.predict(raw_proba[_ev]))
+            # Refit on all OOF for the production calibrator.
+            calibrator = EnsembleCalibrator().fit(raw_proba, y_cal)
+            model = CalibratedModel(base_model, calibrator)
+            console.print(
+                f"  Using ensemble calibrator "
+                f"(held-out OOF ECE={cal_ece:.4f}, n_eval={len(_ev)})"
+            )
         else:
-            # Fallback to isotonic
-            calibrator = IsotonicCalibrator().fit(raw_proba, y_val)
+            calibrator = IsotonicCalibrator().fit(raw_proba, y_cal)
             model = CalibratedModel(base_model, calibrator)
 
-        # ECE warning
+        # ECE hard gate — refuse to persist a miscalibrated model since
+        # Kelly sizing on bad probabilities is a ruin risk. The OOF ECE
+        # (computed on ~6k cross-fit train preds) is the reliable signal;
+        # the val-set ECE has too few samples to be stable. We report
+        # both and gate on the OOF figure. Override with ALLOW_BAD_ECE=1
+        # only for exploratory runs that won't be used for live betting.
         ece_threshold = getattr(config, "ECE_THRESHOLD", 0.05)
         cal_proba = model.predict_proba(X_val)[:, 1]
-        final_ece = compute_ece(y_val, cal_proba)
+        val_ece = compute_ece(y_val, cal_proba)
+        # cal_ece is returned by select_best_calibrator whether or not a
+        # calibrator was selected (it's the raw-OOF ECE when none helped).
+        # Trust it as the OOF gating signal either way.
+        oof_ece = cal_ece if cal_method in ("auto", "ensemble") else None
+        final_ece = oof_ece if oof_ece is not None else val_ece
+        console.print(
+            f"  ECE report: OOF={oof_ece if oof_ece is None else f'{oof_ece:.4f}'} "
+            f"val={val_ece:.4f} (gate checks OOF when available)"
+        )
         if final_ece > ece_threshold:
-            console.print(
-                f"  [bold yellow]WARNING: Calibrated ECE ({final_ece:.4f}) > "
-                f"threshold ({ece_threshold}). Consider more calibration data.[/]"
+            msg = (
+                f"Calibrated ECE ({final_ece:.4f}) > threshold ({ece_threshold}). "
+                f"Refusing to save model — set ALLOW_BAD_ECE=1 to override."
             )
+            if os.environ.get("ALLOW_BAD_ECE") == "1":
+                console.print(f"  [bold yellow]WARNING: {msg}[/]")
+            else:
+                raise RuntimeError(msg)
     else:
         model = base_model
+        final_ece = None
 
     # Predictions
     train_proba = model.predict_proba(X_train)[:, 1]
@@ -176,11 +328,17 @@ def train_over_under_model(
     # Feature importance
     importances = _get_feature_importances(base_model, feature_cols, model_type)
 
-    # Save model
+    # Save model (with calibration ECE so score-time gates can enforce it)
     model_path = os.path.join(config.MODELS_DIR, f"over_under_{target}_{model_type}.pkl")
     os.makedirs(os.path.dirname(model_path), exist_ok=True)
     with open(model_path, "wb") as f:
-        pickle.dump({"model": model, "feature_cols": feature_cols, "target": target}, f)
+        pickle.dump({
+            "model": model,
+            "feature_cols": feature_cols,
+            "target": target,
+            "val_ece": final_ece,
+            "trained_at": datetime.now().isoformat(timespec="seconds"),
+        }, f)
     console.print(f"Model saved to {model_path}")
 
     return {
@@ -252,12 +410,14 @@ def walk_forward_cv(
 
         if len(y_fit) < 50 or len(y_cal) < 10:
             # Not enough data to split — train on all, no calibration
+            w_train_fold = compute_sample_weights(df.loc[train_mask, "event_date"])
             base_model = _create_model(model_type, params)
-            base_model.fit(X_train, y_train)
+            base_model.fit(X_train, y_train, sample_weight=w_train_fold)
             y_proba = base_model.predict_proba(X_val)[:, 1]
         else:
+            w_fit = compute_sample_weights(df.loc[fit_mask, "event_date"])
             base_model = _create_model(model_type, params)
-            base_model.fit(X_fit, y_fit)
+            base_model.fit(X_fit, y_fit, sample_weight=w_fit)
 
             # Calibrate within fold
             raw_cal = base_model.predict_proba(X_cal)[:, 1]
@@ -306,17 +466,21 @@ def walk_forward_cv(
 def _default_params(model_type: str) -> dict[str, Any]:
     """Default hyperparameters."""
     if model_type == "xgboost":
-        # Optuna-tuned (150 trials, walk-forward CV)
+        # Optuna-tuned (80 trials, walk-forward CV, 2026-04 retune after
+        # market + cardio + referee + style + venue + recency features).
+        # Deeper trees + much lower reg_lambda reflect the wider signal
+        # landscape — previous shallow/heavy-reg config was fighting weak
+        # features rather than expressing model capacity.
         return {
-            "n_estimators": 282,
-            "max_depth": 2,
-            "learning_rate": 0.049,
-            "min_child_weight": 9,
-            "subsample": 0.657,
-            "colsample_bytree": 0.582,
-            "reg_alpha": 0.256,
-            "reg_lambda": 3.594,
-            "gamma": 8.372,
+            "n_estimators": 731,
+            "max_depth": 4,
+            "learning_rate": 0.0195,
+            "min_child_weight": 5,
+            "subsample": 0.553,
+            "colsample_bytree": 0.491,
+            "reg_alpha": 0.058,
+            "reg_lambda": 0.102,
+            "gamma": 7.481,
             "objective": "binary:logistic",
             "eval_metric": "logloss",
             "random_state": 42,

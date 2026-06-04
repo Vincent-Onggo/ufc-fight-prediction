@@ -116,6 +116,23 @@ CREATE TABLE IF NOT EXISTS odds_rounds (
     PRIMARY KEY (fight_id, line_type, source)
 );
 
+-- Head-to-head moneyline odds. Stored separately from odds_rounds because
+-- the over/under semantics don't apply: a moneyline market has two
+-- *fighter* sides, not two threshold sides. Orientation is canonical to
+-- the fights row: fighter1_odds is the price on fights.fighter1_id and
+-- fighter2_odds is the price on fights.fighter2_id (NOT the BFO row order).
+-- Closing-line snapshots only — opening lines are not archived.
+CREATE TABLE IF NOT EXISTS odds_moneyline (
+    fight_id        TEXT NOT NULL REFERENCES fights(fight_id),
+    fighter1_id     TEXT NOT NULL REFERENCES fighters(fighter_id),
+    fighter2_id     TEXT NOT NULL REFERENCES fighters(fighter_id),
+    fighter1_odds   INTEGER,
+    fighter2_odds   INTEGER,
+    source          TEXT,
+    scraped_at      TEXT,
+    PRIMARY KEY (fight_id, source)
+);
+
 CREATE TABLE IF NOT EXISTS fighter_styles (
     fighter_id      TEXT NOT NULL REFERENCES fighters(fighter_id),
     as_of_date      TEXT NOT NULL,    -- Styles computed using fights before this date

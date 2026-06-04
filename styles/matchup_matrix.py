@@ -30,7 +30,8 @@ def build_matchup_matrix(conn: Any, before_date: str) -> pd.DataFrame:
                SELECT MAX(as_of_date) FROM fighter_styles WHERE fighter_id = f.fighter2_id AND as_of_date <= f.event_date
            )
            WHERE f.event_date < ?
-             AND f.total_time_seconds IS NOT NULL""",
+             AND f.total_time_seconds IS NOT NULL
+             AND COALESCE(f.method,'') NOT IN ('Overturned','CNC','DQ','NC')""",
         (before_date,),
     ).fetchall()
 
