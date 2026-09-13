@@ -33,7 +33,7 @@ ROI distribution is wide. The 4-of-5-seed positive-ROI result and
 | **fundamentals**           | **0.19915** | **0.5923** | 0.0996 | 0.18586 |
 | kitchen-sink (everything)  | 0.20557 | 0.6287   | 0.1063  | 0.17872    |
 
-Δ Brier vs. market = **−0.00323** (0.16% relative). Small but
+Δ Brier vs. market = **−0.00323** (1.6% relative). Small but
 consistent across 16 quarterly windows. ECE is slightly worse than the
 market because adding signal-bearing features re-introduces some
 miscalibration that the closing line itself has been tuned against
