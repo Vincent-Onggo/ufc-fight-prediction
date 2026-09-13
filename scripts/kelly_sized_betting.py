@@ -137,7 +137,9 @@ def run_kelly_sized_window(
     )
     
     # Add Kelly sizing analysis
-    kelly_analysis = analyze_kelly_sizing(win_df, result, odds_map, kelly_fraction, max_bet)
+    kelly_analysis = analyze_kelly_sizing(
+        win_df, result, target, odds_map, kelly_fraction, max_bet
+    )
     
     return {
         "pnl": result.pnl,
@@ -151,6 +153,7 @@ def run_kelly_sized_window(
 def analyze_kelly_sizing(
     win_df: pd.DataFrame,
     result,
+    target: str,
     odds_map: Dict,
     kelly_fraction: float,
     max_bet: float
@@ -168,7 +171,7 @@ def analyze_kelly_sizing(
             break
             
         fight_id = row["fight_id"]
-        target = row[target]
+        actual = row[target]
         model_p = result.predictions[idx]
         
         # Get odds
@@ -197,7 +200,7 @@ def analyze_kelly_sizing(
                 "side": "over",
                 "kelly": over_kelly,
                 "edge": over_edge,
-                "result": 1 if target == 1 else 0
+                "result": 1 if actual == 1 else 0
             })
             total_edge += over_edge
             total_kelly += over_kelly
@@ -208,7 +211,7 @@ def analyze_kelly_sizing(
                 "side": "under", 
                 "kelly": under_kelly,
                 "edge": under_edge,
-                "result": 1 if target == 0 else 0
+                "result": 1 if actual == 0 else 0
             })
             total_edge += under_edge
             total_kelly += under_kelly

@@ -34,6 +34,7 @@ def conn() -> sqlite3.Connection:
     c.close()
 
 
+@pytest.mark.requires_db
 def test_track_record_elo_pre_uses_only_prior_fights(conn) -> None:
     """elo_pre at fight F should be the fighter's pre-F Elo, i.e. NaN
     or initial-Elo for debutants and zero post-F dependence."""
@@ -57,6 +58,7 @@ def test_track_record_elo_pre_uses_only_prior_fights(conn) -> None:
     assert second["fights_count"] == 1
 
 
+@pytest.mark.requires_db
 def test_track_record_days_since_last_fight_is_strictly_pre_fight(conn) -> None:
     """days_since_last_fight at fight F should equal F.event_date − previous fight's event_date for that fighter."""
     track = build_track_record_features(conn=conn)
@@ -77,6 +79,7 @@ def test_track_record_days_since_last_fight_is_strictly_pre_fight(conn) -> None:
         )
 
 
+@pytest.mark.requires_db
 def test_age_at_each_fight_uses_dob(conn) -> None:
     """Age value matches (event_date − dob) / 365.25 to within a day."""
     age_df, curves = build_age_features(conn=conn)
@@ -108,6 +111,7 @@ def test_age_at_each_fight_uses_dob(conn) -> None:
         assert abs(row["age"] - expected) < 3 / 365.25
 
 
+@pytest.mark.requires_db
 def test_age_decline_curves_fit_only_on_pre_cutoff(conn) -> None:
     """Curves are fit using only pre-2022 fights — verify by ensuring the
     curve fit is deterministic when the cutoff is held fixed regardless
@@ -120,6 +124,7 @@ def test_age_decline_curves_fit_only_on_pre_cutoff(conn) -> None:
         assert abs(c1[g].inflection_age - c2[g].inflection_age) < 1e-9
 
 
+@pytest.mark.requires_db
 def test_style_vectors_strictly_pre_fight(conn) -> None:
     """Each (fighter, fight) style vector must be derived from fights
     strictly before that fight's date. Spot-check by reproducing the
@@ -144,6 +149,7 @@ def test_style_vectors_strictly_pre_fight(conn) -> None:
     assert not rows.iloc[3][vec_cols].isna().all()
 
 
+@pytest.mark.requires_db
 def test_style_gmm_input_size_independent_of_post_cutoff(conn) -> None:
     """GMM is fit on a snapshot of fighter states as of the cutoff. Two
     runs with the same cutoff should produce identical cluster assignments

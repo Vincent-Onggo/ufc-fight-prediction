@@ -59,6 +59,7 @@ def test_classify_method(method, expected) -> None:
     assert classify_method(method) == expected
 
 
+@pytest.mark.requires_db
 def test_classify_method_handles_every_live_db_string() -> None:
     """No string in the live `fights.method` column should be silently
     misclassified — every value either maps to KO/SUB/DEC or is
@@ -102,6 +103,7 @@ def test_label_method_class_returns_none_for_unclassifiable() -> None:
 # ---------- build_method_features no-leakage -------------------------------
 
 
+@pytest.mark.requires_db
 def test_method_features_first_fight_legacy_path_is_nan() -> None:
     """With ``use_shrinkage=False`` (legacy path), the first fight per
     fighter has NaN propensity rates — the temporal walk must NOT
@@ -122,6 +124,7 @@ def test_method_features_first_fight_legacy_path_is_nan() -> None:
             )
 
 
+@pytest.mark.requires_db
 def test_method_features_first_fight_shrunk_path_is_prior() -> None:
     """With shrinkage on (the new default), each rate at debut equals the
     empirical-Bayes population prior, not NaN."""
@@ -141,6 +144,7 @@ def test_method_features_first_fight_shrunk_path_is_prior() -> None:
             )
 
 
+@pytest.mark.requires_db
 def test_method_features_counters_advance_in_chronological_order() -> None:
     """For each fighter with ≥4 fights, n_career_fights at fight i must be i
     (or i minus skipped excluded fights — in which case it's monotonically
@@ -160,6 +164,7 @@ def test_method_features_counters_advance_in_chronological_order() -> None:
             prev = int(row["n_career_fights"])
 
 
+@pytest.mark.requires_db
 def test_method_propensity_rates_in_unit_interval() -> None:
     m = build_method_features()
     for c in ("career_ko_rate", "career_sub_rate", "career_dec_rate",
@@ -171,6 +176,7 @@ def test_method_propensity_rates_in_unit_interval() -> None:
         )
 
 
+@pytest.mark.requires_db
 def test_attach_method_features_preserves_orientation_rows() -> None:
     """Joining method features onto the oriented frame must not lose
     rows or duplicate them. Oriented n must equal joined n."""
@@ -239,6 +245,7 @@ def test_temperature_fit_picks_T1_when_already_calibrated() -> None:
 # ---------- target attachment ---------------------------------------------
 
 
+@pytest.mark.requires_db
 def test_attach_method_target_preserves_oriented_n() -> None:
     """attach_method_target adds columns to the oriented frame without
     changing its row count, even when some rows have unclassifiable

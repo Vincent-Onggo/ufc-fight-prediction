@@ -59,6 +59,7 @@ def test_eb_shrink_bounded_in_unit_interval() -> None:
                     assert 0.0 <= val <= 1.0
 
 
+@pytest.mark.requires_db
 def test_method_features_debutant_rates_equal_prior() -> None:
     """First fight for each fighter should have shrunk rate = population prior."""
     m = build_method_features(use_shrinkage=True)
@@ -76,6 +77,7 @@ def test_method_features_debutant_rates_equal_prior() -> None:
                    - EB_PRIORS["career_finish_rate"]) < 1e-9
 
 
+@pytest.mark.requires_db
 def test_method_features_no_shrinkage_path_returns_nan_at_zero() -> None:
     """`use_shrinkage=False` keeps the legacy NaN-at-debut behavior."""
     m = build_method_features(use_shrinkage=False)
@@ -93,6 +95,7 @@ def test_method_features_no_shrinkage_path_returns_nan_at_zero() -> None:
 # ---------- Recent-form invariants ----------------------------------------
 
 
+@pytest.mark.requires_db
 def test_recent_form_first_fight_n_zero() -> None:
     """First chronological fight per fighter has last3_n = 0."""
     rf = build_recent_form_features()
@@ -108,6 +111,7 @@ def test_recent_form_first_fight_n_zero() -> None:
         assert abs(first["last3_winrate"] - EB_LAST3_PRIOR_MEAN) < 1e-9
 
 
+@pytest.mark.requires_db
 def test_recent_form_n_advances_monotonically() -> None:
     """last3_n at row i for a fighter is min(i, 3) (or less if some
     intermediate fights were excluded methods)."""
@@ -125,6 +129,7 @@ def test_recent_form_n_advances_monotonically() -> None:
                 assert sub.iloc[i]["last3_n"] >= min(sub.iloc[i - 1]["last3_n"], 3)
 
 
+@pytest.mark.requires_db
 def test_recent_form_winrate_within_bounds() -> None:
     rf = build_recent_form_features()
     wr = rf["last3_winrate"].dropna()
@@ -134,6 +139,7 @@ def test_recent_form_winrate_within_bounds() -> None:
 # ---------- 5-round interaction -------------------------------------------
 
 
+@pytest.mark.requires_db
 def test_5round_flag_correct() -> None:
     """is_5_round == (scheduled_rounds == 5) on every oriented row."""
     from moneyline.features.builder import build_moneyline_feature_matrix
@@ -145,6 +151,7 @@ def test_5round_flag_correct() -> None:
     )
 
 
+@pytest.mark.requires_db
 def test_5round_interaction_zero_when_3_round() -> None:
     """age_above_inflection_x_5round_* must be 0 on all 3-round fights."""
     from moneyline.features.builder import build_moneyline_feature_matrix
@@ -155,6 +162,7 @@ def test_5round_interaction_zero_when_3_round() -> None:
     assert (three_round["age_above_inflection_x_5round_dog"] == 0).all()
 
 
+@pytest.mark.requires_db
 def test_5round_interaction_equals_age_when_5_round() -> None:
     """On 5-round fights with non-NaN age_above_inflection, the interaction
     column equals the age column."""

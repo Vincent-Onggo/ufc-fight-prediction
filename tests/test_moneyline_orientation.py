@@ -18,6 +18,8 @@ import pytest
 import config
 from moneyline.orientation import build_oriented_frame
 
+pytestmark = pytest.mark.requires_db
+
 
 @pytest.fixture(scope="module")
 def oriented_df() -> pd.DataFrame:

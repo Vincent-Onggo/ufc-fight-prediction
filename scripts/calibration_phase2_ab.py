@@ -306,8 +306,13 @@ def main() -> None:
               f"nbet {best['n_bets']}")
         if best["betset_ece_ci95"] and baseline["betset_ece_ci95"]:
             sep = best["betset_ece_ci95"][1] < baseline["betset_ece_ci95"][0]
-            print(f"CI separation from baseline: {'YES' if sep else 'NO (overlapping — '
-                  'single-seed, treat as directional; confirm on 5 seeds)'}")
+            verdict = (
+                "YES"
+                if sep
+                else "NO (overlapping — single-seed, treat as directional; "
+                     "confirm on 5 seeds)"
+            )
+            print(f"CI separation from baseline: {verdict}")
     else:
         print("No variant improves bet-set ECE without regressing ROI/CLV.")
     print("=" * 78)

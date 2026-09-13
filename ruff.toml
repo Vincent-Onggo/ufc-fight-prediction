@@ -1,0 +1,15 @@
+# Correctness-only lint gate. Style is deliberately left ungated so the CI
+# signal stays meaningful: a red run means a real defect, not a stray blank line.
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = [
+    "E9",   # syntax / IO errors
+    "F63",  # comparison mistakes (e.g. `is` with a literal)
+    "F7",   # broken statements (break outside loop, etc.)
+    "F82",  # undefined names
+]
+
+[lint.per-file-ignores]
+"dashboard/pages/*.py" = ["E402"]  # Streamlit pages set sys.path before imports

@@ -35,7 +35,7 @@ def _lookup_cluster(conn, fighter_id, before_date):
         return None
     return dict(row)
 from predict.kelly import no_vig_probabilities
-from models.train_over_under import CalibratedModel  # noqa: needed for unpickle
+from models.train_over_under import CalibratedModel  # noqa: F401  (needed for unpickle)
 
 
 F1_NAME = "Youssef Zalal"
